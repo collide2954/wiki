@@ -40,6 +40,31 @@ pub struct Page {
 }
 
 impl Page {
+    /// The text of the page and its notes with no markup, for search. Each
+    /// tag becomes a space, and runs of white space become one space.
+    #[must_use]
+    pub fn text(&self) -> String {
+        let mut out = String::new();
+        for html in [&self.body, &self.notes] {
+            let mut rest = html.as_str();
+            while let Some(lt) = rest.find('<') {
+                unescape_into(&rest[..lt], &mut out);
+                out.push(' ');
+                rest = &rest[lt..];
+                // The links back from a note are not text of the page.
+                if rest.starts_with("<p class=\"note-back\">") {
+                    rest = rest.find("</p>").map_or("", |end| &rest[end..]);
+                }
+                // The renderer escapes each `>` in text and attributes, so the
+                // first one ends the tag.
+                rest = rest.find('>').map_or("", |gt| &rest[gt + 1..]);
+            }
+            unescape_into(rest, &mut out);
+            out.push(' ');
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// The headings for the contents list. A page with fewer than three
     /// headings has no contents list (D216).
     #[must_use]
@@ -136,10 +161,55 @@ pub fn escape_into(text: &str, out: &mut String) {
     }
 }
 
+/// Reverses `escape_into`.
+fn unescape_into(html: &str, out: &mut String) {
+    let mut rest = html;
+    while let Some(amp) = rest.find('&') {
+        out.push_str(&rest[..amp]);
+        rest = &rest[amp..];
+        let (c, len) = [
+            ("&amp;", '&'),
+            ("&lt;", '<'),
+            ("&gt;", '>'),
+            ("&quot;", '"'),
+            ("&#39;", '\''),
+        ]
+        .iter()
+        .find(|(e, _)| rest.starts_with(e))
+        .map_or(('&', 1), |(e, c)| (*c, e.len()));
+        out.push(c);
+        rest = &rest[len..];
+    }
+    out.push_str(rest);
+}
+
 #[cfg(test)]
 mod tests {
     use super::{commonmark, links, page};
     use proptest::prelude::*;
+
+    #[test]
+    fn the_text_of_a_page_has_no_markup() {
+        let parsed = super::Parsed::new(
+            "# Title\n\nA *strong* <b> & \"quoted\" 'word' [[Other page|link]].[^n]\n\n\
+             | A | B |\n|--|--|\n| 1 | 2 |\n\n[^n]: The note.\n",
+        );
+        assert_eq!(
+            parsed.render(&[]).text(),
+            "Title A strong <b> & \"quoted\" 'word' link . 1 A B 1 2 The note."
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn the_text_of_any_page_has_no_tag(s in "\\PC{0,80}") {
+            let text = super::Parsed::new(&s).render(&[]).text();
+            let plain: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+            for c in text.chars().filter(|c| *c == '<') {
+                prop_assert!(plain.contains(c), "{text:?}");
+            }
+        }
+    }
 
     fn wiki(text: &str) -> String {
         let p = page(text, &[]);

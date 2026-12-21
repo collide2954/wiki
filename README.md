@@ -9,6 +9,10 @@ gives it, with wiki links, footnotes and tables. A link to a page that
 does not exist is red, and a link to another site has an arrow.
 Each page lists the pages that link to it.
 
+A search box is at the top of each page. A saved page is in the search
+results within a second. The index is in memory, and the server fills it
+from the database when it starts.
+
 Each save makes a new revision with a short summary. A revision never
 changes after it is saved. The history of a page shows a chart of its size
 through time and a list of its revisions. Two revisions compare as a diff

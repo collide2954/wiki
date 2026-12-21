@@ -9,6 +9,10 @@
 <body>
 <header class="bar">
 <a class="brand" href="/">wiki</a>
+<form class="site-search" role="search" method="get" action="/search">
+<label for="site-q" class="hidden">Search the wiki</label>
+<input id="site-q" name="q" type="search" placeholder="Search">
+</form>
 </header>
 <main class="wrap">
 {% block contents %}{% endblock %}

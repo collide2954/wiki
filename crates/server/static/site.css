@@ -255,3 +255,24 @@ input[type="text"] {
   border: 1px solid var(--frame);
   border-radius: 4px;
 }
+
+/* D224, D582: search. The filters of D582 come with namespaces and
+   categories. */
+.site-search { margin-left: auto; }
+.site-search input, .search-page input {
+  font: inherit;
+  font-family: var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+.site-search input { width: 16em; max-width: 40vw; }
+.search-page { display: flex; gap: 8px; margin: 0 0 24px; }
+.search-page input { flex: 1; }
+ol.results { list-style: none; padding: 0; margin: 0; max-width: var(--measure); }
+ol.results li { margin: 0 0 20px; }
+ol.results li > a { font-size: 18px; }
+ol.results p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+ol.results b { color: var(--text); font-weight: 600; }

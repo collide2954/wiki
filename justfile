@@ -52,6 +52,7 @@ registry-update log=(env("HOME") / "kb/notes/wiki/wiki-design-decisions.qmd"):
 budgets:
     cargo run -q -p xtask -- check-budgets
     cargo test -q --release --locked -p wiki-render --test budget -- --ignored --nocapture
+    cargo test -q --release --locked -p wiki-search --test budget -- --ignored --nocapture
 
 # D656: the holes in the proofs match VERIFICATION.md.
 holes:

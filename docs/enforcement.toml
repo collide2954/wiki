@@ -230,3 +230,19 @@ checks = ["test:render::the_chart_steps_and_marks_the_largest_changes", "test:se
 [decisions.D24]
 milestone = "M1"
 checks = ["test:store::a_save_replaces_the_links_of_its_page", "test:server::a_page_lists_the_pages_that_link_to_it", "just:e2e"]
+
+[decisions.D16]
+milestone = "M1"
+checks = ["test:search::the_queue_feeds_the_index_within_a_second", "test:server::a_saved_page_is_found_within_five_seconds", "just:e2e"]
+
+[decisions.D383]
+milestone = "M1"
+checks = ["test:server::a_saved_page_is_found_within_five_seconds", "just:e2e"]
+
+[decisions.D224]
+milestone = "M1"
+checks = ["test:search::the_page_named_by_the_query_comes_first", "test:search::a_search_finds_pages_with_all_the_words"]
+
+[decisions.D270]
+milestone = "M1"
+checks = ["test:server::a_saved_page_is_found_within_five_seconds"]

@@ -6,4 +6,10 @@
 <div class="text">
 <p>This page does not exist. <a href="/wiki/{{ path }}/edit">Create the page</a>.</p>
 </div>
+{% if !hits.is_empty() %}
+<h2>Pages with these words</h2>
+<ol class="results">
+{% for h in hits %}<li><a href="/wiki/{{ h.path }}">{{ h.title }}</a><p>{{ h.snippet|safe }}</p></li>
+{% endfor %}</ol>
+{% endif %}
 {% endblock %}

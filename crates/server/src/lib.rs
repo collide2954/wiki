@@ -14,6 +14,7 @@ use serde::Deserialize;
 use std::net::SocketAddr;
 use std::sync::LazyLock;
 use wiki_render::Section;
+use wiki_search::{Hit, Search, SearchError};
 use wiki_store::{Store, StoreError, Title};
 
 mod fonts;
@@ -56,6 +57,9 @@ pub enum ServerError {
     /// The address could not be used.
     #[error("network: {0}")]
     Io(#[from] std::io::Error),
+    /// The search index failed.
+    #[error("{0}")]
+    Search(#[from] SearchError),
 }
 
 /// The settings of the server.
@@ -105,9 +109,10 @@ impl Config {
 pub async fn serve(config: Config) -> Result<(), ServerError> {
     let store = Store::connect(&config.database_url).await?;
     store.migrate().await?;
+    let search = index_all(&store).await?;
     let listener = tokio::net::TcpListener::bind(config.addr).await?;
     tracing::info!("listening on {}", listener.local_addr()?);
-    axum::serve(listener, app(store))
+    axum::serve(listener, app(store, search))
         .with_graceful_shutdown(stop_signal())
         .await?;
     tracing::info!("stopped");
@@ -129,8 +134,49 @@ async fn stop_signal() {
     }
 }
 
+/// Fills a new search index with the latest text of each page and starts
+/// the queue that feeds it (D16).
+///
+/// # Errors
+///
+/// Fails when the store or the index fails.
+pub async fn index_all(store: &Store) -> Result<Search, ServerError> {
+    let index = wiki_search::Index::new()?;
+    let pages = store.latest_pages().await?;
+    for (title, body) in &pages {
+        index.put(title, &search_text(body))?;
+    }
+    index.commit()?;
+    tracing::info!("search index: {} pages", pages.len());
+    Ok(Search::start(index))
+}
+
+/// The text of a page for the search index.
+fn search_text(body: &str) -> String {
+    wiki_render::Parsed::new(body).render(&[]).text()
+}
+
+/// The parts that each request can use.
+#[derive(Clone)]
+struct AppState {
+    store: Store,
+    search: Search,
+}
+
+impl axum::extract::FromRef<AppState> for Store {
+    fn from_ref(state: &AppState) -> Self {
+        state.store.clone()
+    }
+}
+
+impl axum::extract::FromRef<AppState> for Search {
+    fn from_ref(state: &AppState) -> Self {
+        state.search.clone()
+    }
+}
+
 /// The routes of the wiki.
-pub fn app(store: Store) -> Router {
+pub fn app(store: Store, search: Search) -> Router {
     Router::new()
         .route(
             "/",
@@ -144,7 +190,9 @@ pub fn app(store: Store) -> Router {
         .route("/wiki/{title}/history", get(history))
         .route("/wiki/{title}/diff", get(diff))
         .route("/wiki/{title}/links", get(links_here))
-        .with_state(store)
+        .route("/search", get(search_page))
+        .route("/api/titles", get(titles))
+        .with_state(AppState { store, search })
 }
 
 #[derive(Template)]
@@ -197,6 +245,81 @@ struct DiffView<'a> {
 struct MissingView<'a> {
     title: &'a str,
     path: &'a str,
+    hits: &'a [Found],
+}
+
+/// One search result with the address of its page.
+struct Found {
+    title: String,
+    path: String,
+    snippet: String,
+}
+
+fn found(hits: Vec<Hit>) -> Vec<Found> {
+    hits.into_iter()
+        .map(|h| Found {
+            path: h.title.replace(' ', "_"),
+            title: h.title,
+            snippet: h.snippet,
+        })
+        .collect()
+}
+
+/// The most results on one search page.
+const RESULTS: usize = 20;
+
+/// The most titles for titles as you type.
+const TITLES: usize = 10;
+
+#[derive(Template)]
+#[template(path = "search.html")]
+struct SearchView<'a> {
+    query: &'a str,
+    hits: &'a [Found],
+}
+
+#[derive(Deserialize)]
+struct SearchQuery {
+    #[serde(default)]
+    q: String,
+}
+
+/// The search page (D224, D582).
+async fn search_page(
+    State(search): State<Search>,
+    Query(query): Query<SearchQuery>,
+) -> Result<Response, PageError> {
+    let wanted = query.q.trim();
+    let hits = if wanted.is_empty() {
+        Vec::new()
+    } else {
+        found(search.index().search(wanted, RESULTS)?)
+    };
+    Ok(html(
+        StatusCode::OK,
+        &SearchView {
+            query: wanted,
+            hits: &hits,
+        },
+    ))
+}
+
+#[derive(Deserialize)]
+struct TitlesQuery {
+    #[serde(default)]
+    prefix: String,
+}
+
+/// The titles that start with a prefix, as JSON, for titles as you type
+/// (D54).
+async fn titles(
+    State(search): State<Search>,
+    Query(query): Query<TitlesQuery>,
+) -> Result<axum::Json<Vec<String>>, PageError> {
+    if query.prefix.trim().is_empty() {
+        return Ok(axum::Json(Vec::new()));
+    }
+    Ok(axum::Json(search.index().titles(&query.prefix, TITLES)?))
 }
 
 #[derive(Template)]
@@ -218,7 +341,14 @@ struct ErrorView<'a> {
 enum PageError {
     BadTitle(String),
     NoRevision,
+    Search(SearchError),
     Store(StoreError),
+}
+
+impl From<SearchError> for PageError {
+    fn from(e: SearchError) -> Self {
+        Self::Search(e)
+    }
 }
 
 impl From<StoreError> for PageError {
@@ -244,6 +374,16 @@ impl IntoResponse for PageError {
                     message: "This page has no revision with that identifier. Open the history of the page to choose one.",
                 },
             ),
+            Self::Search(e) => {
+                tracing::error!("{e}");
+                html(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    &ErrorView {
+                        heading: "Server error",
+                        message: "The server could not search. Try again later.",
+                    },
+                )
+            }
             Self::Store(e) => {
                 tracing::error!("store: {e}");
                 html(
@@ -277,7 +417,11 @@ fn title(raw: &str) -> Result<Title, PageError> {
     Title::parse(raw).map_err(|e| PageError::BadTitle(e.to_string()))
 }
 
-async fn read(State(store): State<Store>, Path(raw): Path<String>) -> Result<Response, PageError> {
+async fn read(
+    State(store): State<Store>,
+    State(search): State<Search>,
+    Path(raw): Path<String>,
+) -> Result<Response, PageError> {
     let title = title(&raw)?;
     let path = title.to_path();
     if raw != path {
@@ -305,6 +449,8 @@ async fn read(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
             &MissingView {
                 title: title.as_str(),
                 path: &path,
+                // D270: the pages that use the words of the title.
+                hits: &found(search.index().search(title.as_str(), RESULTS)?),
             },
         ),
     })
@@ -504,6 +650,7 @@ async fn diff(
 
 async fn save(
     State(store): State<Store>,
+    State(search): State<Search>,
     Path(raw): Path<String>,
     Form(form): Form<SaveForm>,
 ) -> Result<Response, PageError> {
@@ -511,6 +658,7 @@ async fn save(
     let body = form.body.replace("\r\n", "\n");
     let links = wiki_render::links(&body);
     store.save(&title, &body, &form.summary, &links).await?;
+    search.send(title.as_str(), &search_text(&body));
     Ok(Redirect::to(&format!("/wiki/{}", title.to_path())).into_response())
 }
 
@@ -525,11 +673,20 @@ mod tests {
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
+    /// An empty search index for one test.
+    fn search() -> wiki_search::Search {
+        wiki_search::Search::start(
+            wiki_search::Index::new().unwrap_or_else(|e| unreachable!("{e}")),
+        )
+    }
+
     async fn send(
         pool: &PgPool,
         request: Request<Body>,
     ) -> Result<(StatusCode, String, String), Box<dyn std::error::Error>> {
-        let response = app(Store::from_pool(pool.clone())).oneshot(request).await?;
+        let response = app(Store::from_pool(pool.clone()), search())
+            .oneshot(request)
+            .await?;
         let status = response.status();
         let location = response
             .headers()
@@ -600,6 +757,75 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../store/migrations")]
+    async fn a_saved_page_is_found_within_five_seconds(pool: PgPool) -> TestResult {
+        let store = Store::from_pool(pool.clone());
+        store
+            .save(
+                &wiki_store::Title::parse("Old page")?,
+                "An *old* page.",
+                "",
+                &[],
+            )
+            .await?;
+        let search = super::index_all(&store).await?;
+        let app = app(store, search.clone());
+        let started = std::time::Instant::now();
+        let response = app
+            .clone()
+            .oneshot(post(
+                "/wiki/New_page",
+                "body=The+serotonin+%5B%5Btransporter%5D%5D.",
+            )?)
+            .await?;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        loop {
+            let found = search.index().search("serotonin", 10)?;
+            if !found.is_empty() {
+                break;
+            }
+            assert!(
+                started.elapsed() < std::time::Duration::from_secs(5),
+                "not found"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let page = |uri: &str| {
+            let app = app.clone();
+            let request = get(uri);
+            async move {
+                let response = app.oneshot(request?).await?;
+                let status = response.status();
+                let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await?;
+                Ok::<_, Box<dyn std::error::Error>>((status, String::from_utf8(bytes.to_vec())?))
+            }
+        };
+        let (status, body) = page("/search?q=serotonin").await?;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            body.contains("<a href=\"/wiki/New_page\">New page</a>"),
+            "{body}"
+        );
+        assert!(body.contains("The <b>serotonin</b> transporter"), "{body}");
+        let (_, body) = page("/search?q=old").await?;
+        assert!(body.contains("An <b>old</b> page"), "{body}");
+        let (_, body) = page("/search?q=nothing+here").await?;
+        assert!(body.contains("No page has these words."), "{body}");
+        let (_, body) = page("/search").await?;
+        assert!(!body.contains("No page has"), "{body}");
+        let (_, body) = page("/api/titles?prefix=new").await?;
+        assert_eq!(body, "[\"New page\"]");
+        let (_, body) = page("/api/titles?prefix=+").await?;
+        assert_eq!(body, "[]");
+        let (status, body) = page("/wiki/Serotonin").await?;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(
+            body.contains("<a href=\"/wiki/New_page\">New page</a>"),
+            "{body}"
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
     async fn a_page_lists_the_pages_that_link_to_it(pool: PgPool) -> TestResult {
         send(
             &pool,
@@ -662,7 +888,7 @@ mod tests {
             "<link rel=\"stylesheet\" href=\"{}\">",
             super::stylesheet()
         )));
-        let response = app(Store::from_pool(pool.clone()))
+        let response = app(Store::from_pool(pool.clone()), search())
             .oneshot(get(super::stylesheet())?)
             .await?;
         assert_eq!(response.status(), StatusCode::OK);
@@ -687,7 +913,7 @@ mod tests {
         let (name, bytes) = super::fonts::FILES[0];
         let address = format!("/static/fonts/{}/{name}", super::fonts::VERSION);
         assert!(super::CSS.contains(&format!("url({address})")));
-        let response = app(Store::from_pool(pool.clone()))
+        let response = app(Store::from_pool(pool.clone()), search())
             .oneshot(get(&address)?)
             .await?;
         assert_eq!(response.status(), StatusCode::OK);

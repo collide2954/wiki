@@ -174,6 +174,27 @@ impl Store {
         id::encode(&public).ok_or(StoreError::Text(public))
     }
 
+    /// The title and text of the latest revision of each page, in order of
+    /// title, to fill the search index at startup.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database fails or a text cannot be read.
+    pub async fn latest_pages(&self) -> Result<Vec<(String, String)>, StoreError> {
+        let rows: Vec<(String, Vec<u8>, i32, i32)> = sqlx::query_as(
+            "select distinct on (title) title, body, dictionary, size from revisions \
+             where wiki = $1 order by title, id desc",
+        )
+        .bind(WIKI)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.into_iter()
+            .map(|(title, body, dictionary, size)| {
+                Ok((title, decompress(&body, dictionary, size)?))
+            })
+            .collect()
+    }
+
     /// The titles of the pages that link to `title`, in order of title.
     ///
     /// # Errors
@@ -437,6 +458,22 @@ mod tests {
             .fetch_one(&pool)
             .await?;
         assert!(table.starts_with("revisions_wiki_1_20"), "{table}");
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn the_latest_text_of_each_page_loads(pool: PgPool) -> Result<(), super::StoreError> {
+        let store = Store::from_pool(pool);
+        store.save(&title("B"), "old", "", &[]).await?;
+        store.save(&title("A"), "only", "", &[]).await?;
+        store.save(&title("B"), "new", "", &[]).await?;
+        assert_eq!(
+            store.latest_pages().await?,
+            [
+                ("A".to_owned(), "only".to_owned()),
+                ("B".to_owned(), "new".to_owned())
+            ]
+        );
         Ok(())
     }
 
