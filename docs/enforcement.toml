@@ -154,3 +154,11 @@ checks = ["just:lint", "test:server::a_saved_page_reads_back"]
 [decisions.D648]
 milestone = "M1"
 checks = ["just:e2e"]
+
+[decisions.D653]
+milestone = "M1"
+checks = ["just:proofs", "test:text::utf16_offsets_match_the_standard_library"]
+
+[decisions.D659]
+milestone = "M1"
+checks = ["just:proofs"]

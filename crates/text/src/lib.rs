@@ -1,9 +1,18 @@
-//! The text model of the wiki: positions, ranges and their proofs.
+//! The text model of the wiki: positions, ranges and their proofs (D653).
 //!
 //! The functions in the `verus!` block carry specifications that Verus proves
 //! (D652, D653). Each specification has a plain English line in
 //! `VERIFICATION.md` (D655), and `proptest` tests check the same
 //! specifications (D657).
+
+mod offsets;
+mod text;
+
+pub use offsets::{
+    byte_of_char, byte_of_utf16, char_offset, is_char_boundary, is_cont_byte, line_of, line_start,
+    utf16_offset,
+};
+pub use text::{Position, Text};
 
 use vstd::prelude::*;
 
