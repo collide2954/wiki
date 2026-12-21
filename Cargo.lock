@@ -1846,11 +1846,11 @@ dependencies = [
 
 [[package]]
 name = "wiki-cli"
-version = "2026.12.20"
+version = "2026.12.21"
 
 [[package]]
 name = "wiki-markdown"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "proptest",
  "vstd",
@@ -1858,7 +1858,7 @@ dependencies = [
 
 [[package]]
 name = "wiki-render"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "proptest",
  "serde",
@@ -1869,11 +1869,11 @@ dependencies = [
 
 [[package]]
 name = "wiki-search"
-version = "2026.12.20"
+version = "2026.12.21"
 
 [[package]]
 name = "wiki-server"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "askama",
  "axum",
@@ -1890,7 +1890,7 @@ dependencies = [
 
 [[package]]
 name = "wiki-store"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "sqlx",
  "thiserror",
@@ -1899,11 +1899,11 @@ dependencies = [
 
 [[package]]
 name = "wiki-sync"
-version = "2026.12.20"
+version = "2026.12.21"
 
 [[package]]
 name = "wiki-text"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "proptest",
  "vstd",
@@ -1947,7 +1947,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "serde",
  "serde_json",

@@ -4,7 +4,7 @@ members = ["crates/*", "xtask"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "2026.12.20"
+version = "2026.12.21"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
