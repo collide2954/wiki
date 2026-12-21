@@ -3,9 +3,11 @@
 //! The text is Markdown with the wiki extensions. The parser of D120 reads
 //! it, and the module `markdown` writes the HTML.
 
+mod facts;
 mod markdown;
 
-pub use markdown::{Render, to_html};
+pub use facts::FactBox;
+pub use markdown::{Parts, Render, Section, to_html, to_parts};
 use wiki_markdown::Options;
 
 use std::fmt::Write as _;
@@ -22,26 +24,81 @@ impl Html {
     }
 }
 
-/// Renders a wiki page. Raw HTML in the text is shown as text, links to
-/// unsafe schemes lose their link, and wiki links to the pages in
-/// `missing` get the class `new`.
+/// A rendered wiki page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Page {
+    /// The text of the page.
+    pub body: Html,
+    /// The list of footnotes. It is empty when the page has no notes.
+    pub notes: Html,
+    /// The headings of the page, in order.
+    pub sections: Vec<Section>,
+}
+
+impl Page {
+    /// The headings for the contents list. A page with fewer than three
+    /// headings has no contents list (D216).
+    #[must_use]
+    pub fn contents(&self) -> &[Section] {
+        if self.sections.len() < 3 {
+            &[]
+        } else {
+            &self.sections
+        }
+    }
+}
+
+/// A parsed wiki page. The server asks the store which of its links have no
+/// page, and then renders it, with one parse.
+#[derive(Debug, Clone)]
+pub struct Parsed(wiki_markdown::Document);
+
+impl Parsed {
+    /// Parses the text of a wiki page.
+    #[must_use]
+    pub fn new(text: &str) -> Self {
+        Self(wiki_markdown::parse(text, Options::wiki()))
+    }
+
+    /// The targets of the wiki links, each once.
+    #[must_use]
+    pub fn links(&self) -> Vec<String> {
+        wiki_markdown::wiki_links(&self.0)
+    }
+
+    /// Renders the page. Raw HTML in the text is shown as text, links to
+    /// unsafe schemes lose their link, and wiki links to the pages in
+    /// `missing` get the class `new`. Each heading gets an anchor, and each
+    /// link to another site gets the class `external`.
+    #[must_use]
+    pub fn render(&self, missing: &[String]) -> Page {
+        let parts = to_parts(
+            &self.0,
+            Render {
+                raw_html: false,
+                safe_links: true,
+                missing: Some(missing),
+                anchors: true,
+            },
+        );
+        Page {
+            body: Html(parts.body),
+            notes: Html(parts.notes),
+            sections: parts.sections,
+        }
+    }
+}
+
+/// Parses and renders a wiki page. See [`Parsed::render`].
 #[must_use]
-pub fn page(text: &str, missing: &[String]) -> Html {
-    let doc = wiki_markdown::parse(text, Options::wiki());
-    Html(to_html(
-        &doc,
-        Render {
-            raw_html: false,
-            safe_links: true,
-            missing: Some(missing),
-        },
-    ))
+pub fn page(text: &str, missing: &[String]) -> Page {
+    Parsed::new(text).render(missing)
 }
 
 /// The targets of the wiki links in a page, each once.
 #[must_use]
 pub fn links(text: &str) -> Vec<String> {
-    wiki_markdown::wiki_links(&wiki_markdown::parse(text, Options::wiki()))
+    Parsed::new(text).links()
 }
 
 /// Renders plain `CommonMark`, with raw HTML, as the specification does.
@@ -54,6 +111,7 @@ pub fn commonmark(text: &str) -> Html {
             raw_html: true,
             safe_links: false,
             missing: None,
+            anchors: false,
         },
     ))
 }
@@ -80,7 +138,8 @@ mod tests {
     use proptest::prelude::*;
 
     fn wiki(text: &str) -> String {
-        page(text, &[]).as_str().to_owned()
+        let p = page(text, &[]);
+        format!("{}{}", p.body.as_str(), p.notes.as_str())
     }
 
     #[test]
@@ -107,7 +166,7 @@ mod tests {
             &missing,
         );
         assert_eq!(
-            html.as_str(),
+            html.body.as_str(),
             "<p><a href=\"/wiki/Main_page\">Main page</a> \
              <a href=\"/wiki/Gone_page\" class=\"new\"><em>gone</em></a> \
              <a href=\"/wiki/A#Two_words\">A#Two words</a> \
@@ -157,9 +216,72 @@ mod tests {
              </tr>\n</tbody>\n</table>\n<blockquote>\n<p>q</p>\n</blockquote>\n"
         );
         assert_eq!(wiki("| a |\n| - | - |"), "<p>| a |\n| - | - |</p>\n");
-        assert_eq!(wiki("a\n---"), "<h2>a</h2>\n");
+        assert_eq!(wiki("a\n---"), "<h2 id=\"a\">a</h2>\n");
         assert!(wiki("| a |\n|---|").contains("<table>"));
         assert!(!wiki("| a |\n|---|").contains("<tbody>"));
+    }
+
+    #[test]
+    fn headings_get_anchors_and_make_the_contents() {
+        let p = page(
+            "# One *two*\n\n## [[Linked page|Linked]]  here\n\n### One two\n\n## One two\n\n## \"Q\" `c`\n\n#\n",
+            &[],
+        );
+        assert_eq!(
+            p.body.as_str(),
+            "<h1 id=\"One_two\">One <em>two</em></h1>\n\
+             <h2 id=\"Linked_here\"><a href=\"/wiki/Linked_page\">Linked</a>  here</h2>\n\
+             <h3 id=\"One_two_2\">One two</h3>\n\
+             <h2 id=\"One_two_3\">One two</h2>\n\
+             <h2 id=\"&quot;Q&quot;_c\">&quot;Q&quot; <code>c</code></h2>\n\
+             <h1 id=\"section\"></h1>\n"
+        );
+        let contents: Vec<(u8, &str, &str)> = p
+            .contents()
+            .iter()
+            .map(|s| (s.level, s.anchor.as_str(), s.text.as_str()))
+            .collect();
+        assert_eq!(
+            contents,
+            [
+                (1, "One_two", "One two"),
+                (2, "Linked_here", "Linked here"),
+                (3, "One_two_2", "One two"),
+                (2, "One_two_3", "One two"),
+                (2, "\"Q\"_c", "\"Q\" c"),
+                (1, "section", ""),
+            ]
+        );
+        assert_eq!(page("# A\n# B\n", &[]).contents(), []);
+        assert_eq!(page("# A\n# B\n# C\n", &[]).contents().len(), 3);
+        assert_eq!(
+            page("# A ![x *y*](/i) [l](/u)\nb\\\nc\n# d<b>", &[]).sections[0].text,
+            "A x y l"
+        );
+        assert_eq!(commonmark("# a").as_str(), "<h1>a</h1>\n");
+    }
+
+    #[test]
+    fn links_to_other_sites_are_marked() {
+        assert_eq!(
+            wiki("[a](https://x.org) [b](HTTP://y) [c](/z) [d](mailto:e@f) [e](./http:g)"),
+            "<p><a href=\"https://x.org\" class=\"external\" rel=\"nofollow\">a</a> \
+             <a href=\"HTTP://y\" class=\"external\" rel=\"nofollow\">b</a> \
+             <a href=\"/z\">c</a> <a href=\"mailto:e@f\">d</a> <a href=\"./http:g\">e</a></p>\n"
+        );
+        assert_eq!(
+            commonmark("[a](https://x.org)").as_str(),
+            "<p><a href=\"https://x.org\">a</a></p>\n"
+        );
+    }
+
+    #[test]
+    fn notes_come_apart_from_the_text() {
+        let p = page("A[^n].\n\n[^n]: Note.\n", &[]);
+        assert!(p.body.as_str().starts_with("<p>A<sup"));
+        assert!(!p.body.as_str().contains("<section"));
+        assert!(p.notes.as_str().starts_with("<section class=\"notes\">"));
+        assert_eq!(page("A.", &[]).notes.as_str(), "");
     }
 
     proptest! {

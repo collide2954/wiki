@@ -19,11 +19,44 @@ pub struct Render<'a> {
     pub safe_links: bool,
     /// The wiki pages that do not exist. Links to them get the class `new`.
     pub missing: Option<&'a [String]>,
+    /// Give each heading an anchor (D243), and mark links to other sites
+    /// with the class `external`.
+    pub anchors: bool,
 }
 
-/// Renders a document.
+/// A heading of a page, for the contents list (D216).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Section {
+    /// The heading level, from 1 to 6.
+    pub level: u8,
+    /// The `id` of the heading. Spaces become underscores, and a repeated
+    /// heading gets `_2`, `_3` and so on.
+    pub anchor: String,
+    /// The text of the heading, with no markup.
+    pub text: String,
+}
+
+/// A rendered document, in parts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Parts {
+    /// The text of the page.
+    pub body: String,
+    /// The list of footnotes, or nothing.
+    pub notes: String,
+    /// The headings, in order.
+    pub sections: Vec<Section>,
+}
+
+/// Renders a document as one string, the notes after the text.
 #[must_use]
 pub fn to_html(doc: &Document, render: Render<'_>) -> String {
+    let parts = to_parts(doc, render);
+    parts.body + &parts.notes
+}
+
+/// Renders a document in parts.
+#[must_use]
+pub fn to_parts(doc: &Document, render: Render<'_>) -> Parts {
     let mut w = Writer {
         out: String::new(),
         render,
@@ -34,15 +67,22 @@ pub fn to_html(doc: &Document, render: Render<'_>) -> String {
             .iter()
             .map(|f| (f.label.as_str(), &f.blocks))
             .collect(),
+        sections: Vec::new(),
     };
     w.blocks(&doc.blocks, false);
+    let body = std::mem::take(&mut w.out);
     w.footnotes();
-    w.out
+    Parts {
+        body,
+        notes: w.out,
+        sections: w.sections,
+    }
 }
 
 struct Writer<'a> {
     out: String,
     render: Render<'a>,
+    sections: Vec<Section>,
     /// Footnote labels in the order of their numbers.
     notes: Vec<String>,
     /// For each label: its number and how many references it has.
@@ -82,7 +122,14 @@ impl Writer<'_> {
             }
             Block::Heading { level, content } => {
                 self.cr();
-                let _ = write!(self.out, "<h{level}>");
+                if self.render.anchors {
+                    let anchor = self.anchor(*level, content);
+                    let _ = write!(self.out, "<h{level} id=\"");
+                    self.esc(&anchor);
+                    self.out.push_str("\">");
+                } else {
+                    let _ = write!(self.out, "<h{level}>");
+                }
                 self.inlines(content);
                 let _ = write!(self.out, "</h{level}>");
                 self.cr();
@@ -226,6 +273,9 @@ impl Writer<'_> {
                 self.out.push_str("<a href=\"");
                 self.esc(destination);
                 self.out.push('"');
+                if self.render.anchors && is_web(destination) {
+                    self.out.push_str(" class=\"external\" rel=\"nofollow\"");
+                }
                 if !title.is_empty() {
                     self.out.push_str(" title=\"");
                     self.esc(title);
@@ -275,6 +325,31 @@ impl Writer<'_> {
 
     fn allowed(&self, url: &str) -> bool {
         !self.render.safe_links || safe_url(url)
+    }
+
+    /// Records a heading and returns its anchor. The first of two equal
+    /// headings keeps the plain anchor, as wiki links to it expect.
+    fn anchor(&mut self, level: u8, content: &[Inline]) -> String {
+        let mut text = String::new();
+        plain_text(content, &mut text);
+        let base: String = text.split_whitespace().collect::<Vec<_>>().join("_");
+        let base = if base.is_empty() {
+            "section".to_owned()
+        } else {
+            base
+        };
+        let mut anchor = base.clone();
+        let mut n = 1;
+        while self.sections.iter().any(|s| s.anchor == anchor) {
+            n += 1;
+            anchor = format!("{base}_{n}");
+        }
+        self.sections.push(Section {
+            level,
+            anchor: anchor.clone(),
+            text: text.split_whitespace().collect::<Vec<_>>().join(" "),
+        });
+        anchor
     }
 
     fn wiki_link(&mut self, target: &str, section: Option<&str>, content: &[Inline]) {
@@ -418,6 +493,38 @@ fn plain(inlines: &[Inline], raw_html: bool, out: &mut String) {
             Inline::FootnoteRef(_) => {}
         }
     }
+}
+
+/// Writes inline content as unescaped plain text, for a heading anchor.
+fn plain_text(inlines: &[Inline], out: &mut String) {
+    for i in inlines {
+        match i {
+            Inline::Text(t) | Inline::Code(t) | Inline::Html(t) => out.push_str(t),
+            Inline::SoftBreak | Inline::HardBreak => out.push(' '),
+            Inline::Emphasis(c)
+            | Inline::Strong(c)
+            | Inline::Link { content: c, .. }
+            | Inline::Image { content: c, .. } => plain_text(c, out),
+            Inline::WikiLink {
+                target, content, ..
+            } => {
+                if content.is_empty() {
+                    out.push_str(target);
+                } else {
+                    plain_text(content, out);
+                }
+            }
+            Inline::FootnoteRef(_) => {}
+        }
+    }
+}
+
+/// True for a link to another site: a URL with the scheme `http` or
+/// `https`.
+fn is_web(url: &str) -> bool {
+    url.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
+    })
 }
 
 /// True for a URL with no scheme, or with the scheme `http`, `https` or

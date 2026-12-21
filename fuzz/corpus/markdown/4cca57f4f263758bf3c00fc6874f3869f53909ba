@@ -1,0 +1,7 @@
+[*foo* ba. foo
+2.r]
+
+[*foo* bar]:<!foo
+2.r]
+
+[*foo* bar]:<! /u /url "title"

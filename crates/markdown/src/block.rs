@@ -494,6 +494,20 @@ impl Parser {
             Parser::list_item_start,
             Parser::indented_code_start,
         ];
+        // Most lines are prose. A line that is not indented and does not
+        // start with one of these bytes cannot start a block, so the
+        // parser skips the ten tests, as the reference parser does.
+        if !self.indented
+            && !matches!(
+                self.peek(self.next_nonspace),
+                Some(
+                    b'#' | b'`' | b'~' | b'*' | b'+' | b'_' | b'=' | b'<' | b'>' | b'-' | b'0'
+                        ..=b'9' | b'[' | b'|' | b':'
+                )
+            )
+        {
+            return Start::No;
+        }
         for start in STARTS {
             match start(self, container) {
                 Start::No => {}
@@ -1005,6 +1019,52 @@ fn strip_closing_hashes(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parser(line: &str) -> Parser {
+        let mut p = Parser::new(Options::wiki());
+        p.line = line.to_owned();
+        p
+    }
+
+    #[test]
+    fn a_tab_after_a_space_reaches_the_next_tab_stop() {
+        let mut p = parser(" \tx");
+        p.find_next_nonspace();
+        assert_eq!(
+            (p.next_nonspace, p.next_nonspace_column, p.indent),
+            (2, 4, 4)
+        );
+        let mut p = parser("   \t\tx");
+        p.find_next_nonspace();
+        assert_eq!((p.next_nonspace, p.next_nonspace_column), (5, 8));
+    }
+
+    #[test]
+    fn advance_offset_counts_tab_columns_in_bytes_mode() {
+        let mut p = parser("\t\tx");
+        p.advance_offset(1, false);
+        assert_eq!((p.offset, p.column), (1, 4));
+        p.advance_offset(1, false);
+        assert_eq!((p.offset, p.column), (2, 8));
+    }
+
+    #[test]
+    fn a_tab_stop_decides_the_content_of_a_wide_list_item() {
+        // The item content starts at column 5. The second line reaches
+        // column 4 only, so it is indented code after the list.
+        let doc = parse("100. a\n\n \tb\n", Options::commonmark());
+        assert!(
+            matches!(doc.blocks.as_slice(), [Block::List { .. }, Block::CodeBlock { literal, .. }] if literal == "b\n")
+        );
+    }
+
+    #[test]
+    fn a_short_closing_fence_is_content() {
+        let doc = parse("````\na\n ```\nb\n````\n", Options::commonmark());
+        assert!(
+            matches!(doc.blocks.as_slice(), [Block::CodeBlock { literal, .. }] if literal == "a\n ```\nb\n")
+        );
+    }
 
     #[test]
     fn lines_split_at_each_kind_of_ending() {

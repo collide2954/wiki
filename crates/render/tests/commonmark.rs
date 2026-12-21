@@ -37,16 +37,24 @@ fn every_example_of_the_specification_passes() {
     );
 }
 
-/// The wiki mode changes the examples with raw HTML, wiki links and
-/// tables only. Each other example gives the same HTML.
+/// The wiki mode of the parser changes the examples with raw HTML, wiki
+/// links and tables only. Each other example gives the same HTML, when
+/// the renderer adds no heading anchors and no link marks.
 #[test]
 fn the_wiki_mode_keeps_the_other_examples() {
+    let render = wiki_render::Render {
+        raw_html: false,
+        safe_links: true,
+        missing: Some(&[]),
+        anchors: false,
+    };
     let changed: Vec<u32> = examples()
         .iter()
         .filter(|e| {
             let uses_extension =
                 e.markdown.contains('<') || e.markdown.contains("[[") || e.markdown.contains('|');
-            !uses_extension && wiki_render::page(&e.markdown, &[]).as_str() != e.html
+            let doc = wiki_markdown::parse(&e.markdown, wiki_markdown::Options::wiki());
+            !uses_extension && wiki_render::to_html(&doc, render) != e.html
         })
         .map(|e| e.number)
         .collect();

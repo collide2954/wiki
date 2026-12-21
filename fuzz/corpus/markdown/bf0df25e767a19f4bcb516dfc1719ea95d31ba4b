@@ -1,0 +1,12 @@
+[foo]: /foo-url "foo"
+[+ar]: /bar-url
+  "bar"
+[baz]: /ba<z-url
+
+foo
+    # bar
+[foo],Foo
+<a h:ref="b
+[bar],
+[a<>[ar">
+bababaz]

@@ -27,6 +27,8 @@ pub struct Page {
     pub title: Title,
     pub body: String,
     pub revision: i64,
+    /// The day of the save, as `YYYY-MM-DD` in UTC.
+    pub saved: String,
 }
 
 /// A pool of connections to the database.
@@ -89,16 +91,18 @@ impl Store {
     ///
     /// Fails when the database fails.
     pub async fn load(&self, title: &Title) -> Result<Option<Page>, StoreError> {
-        let row: Option<(i64, String)> = sqlx::query_as(
-            "select id, body from revisions where title = $1 order by id desc limit 1",
+        let row: Option<(i64, String, String)> = sqlx::query_as(
+            "select id, body, to_char(saved_at at time zone 'UTC', 'YYYY-MM-DD') \
+             from revisions where title = $1 order by id desc limit 1",
         )
         .bind(title.as_str())
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map(|(revision, body)| Page {
+        Ok(row.map(|(revision, body, saved)| Page {
             title: title.clone(),
             body,
             revision,
+            saved,
         }))
     }
 
@@ -151,9 +155,13 @@ mod tests {
         let t = title("Serotonin transporter");
         let id = store.save(&t, "First.").await?;
         let page = store.load(&t).await?;
+        let today: String =
+            sqlx::query_scalar("select to_char(now() at time zone 'UTC', 'YYYY-MM-DD')")
+                .fetch_one(&store.pool)
+                .await?;
         assert_eq!(
-            page.map(|p| (p.body, p.revision)),
-            Some(("First.".to_owned(), id))
+            page.map(|p| (p.body, p.revision, p.saved)),
+            Some(("First.".to_owned(), id, today))
         );
         Ok(())
     }

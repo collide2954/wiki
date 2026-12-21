@@ -1,0 +1,212 @@
+/* The look of D14: a typographic reference work. Layout A of D576, the
+   header of D577, the headings of D580 and the fact box of D581. No
+   gradients, shadows, icons or motion (D13). The fonts of D29 come in a
+   later step; until then each stack ends in faces that the system has. */
+
+:root {
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", "Liberation Serif", serif;
+  --sans: "Source Sans 3", "Source Sans Pro", system-ui, "Segoe UI", "Liberation Sans", sans-serif;
+  --mono: "Source Code Pro", ui-monospace, "Cascadia Mono", "Liberation Mono", monospace;
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #595959;
+  --rule: #dedede;
+  --frame: #bdbdbd;
+  --accent: #9b1c1c;
+  --red: #b42318;
+  --band: #f2efe9;
+  --cell: #fafafa;
+  --code: #f4f4f4;
+  --measure: 34em;
+  color-scheme: light dark;
+}
+
+/* D579: the graphite palette. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --text: #e6e6e6;
+    --muted: #a8a8a8;
+    --rule: #3a3a3c;
+    --frame: #555558;
+    --accent: #ef8a8a;
+    --red: #f59b8f;
+    --band: #2b2927;
+    --cell: #232325;
+    --code: #2a2a2c;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+a:hover { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+a.new { color: var(--red); text-decoration-color: var(--red); }
+a.external::after { content: "\2197" / ""; display: inline-block; margin-left: 0.15em; text-decoration: none; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.wrap {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 260px;
+  grid-template-areas: "contents text aside";
+  column-gap: 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 32px;
+  box-sizing: border-box;
+}
+.contents { grid-area: contents; font-size: 15px; }
+article { grid-area: text; min-width: 0; }
+aside { grid-area: aside; min-width: 0; font-size: 15px; line-height: 1.45; }
+
+.contents > div { position: sticky; top: 24px; }
+.label {
+  margin: 0 0 10px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.contents ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.contents .level-3 { margin-left: 1em; }
+.contents .level-4, .contents .level-5, .contents .level-6 { margin-left: 2em; }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+}
+article > h1 { font-size: 42px; line-height: 1.15; margin: 0 0 12px; }
+.text h1 { font-size: 32px; margin: 32px 0 10px; }
+.text h2 { font-size: 27px; margin: 28px 0 10px; }
+.text h3 { font-size: 22px; margin: 24px 0 8px; }
+.text h4, .text h5, .text h6 { font-size: 19px; margin: 20px 0 6px; }
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+}
+.tools [aria-current="page"] { text-decoration-thickness: 2px; }
+
+.text {
+  max-width: var(--measure);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.6;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.text p, .text ul, .text ol, .text blockquote, .text pre, .text table { margin: 0 0 16px; }
+.text li { margin-bottom: 4px; }
+.text blockquote { margin-left: 0; padding-left: 16px; border-left: 2px solid var(--rule); color: var(--muted); }
+.text hr { border: 0; border-top: 1px solid var(--rule); margin: 28px 0; }
+.text img { max-width: 100%; height: auto; }
+code, pre { font-family: var(--mono); font-size: 0.85em; }
+.text code { background: var(--code); padding: 1px 4px; border-radius: 3px; }
+.text pre { background: var(--code); padding: 12px 14px; overflow-x: auto; line-height: 1.45; hyphens: none; }
+.text pre code { background: none; padding: 0; }
+.text table { border-collapse: collapse; font-family: var(--sans); font-size: 16px; line-height: 1.4; }
+.text th, .text td { border-bottom: 1px solid var(--rule); padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+.text thead th { border-bottom-color: var(--text); font-weight: 600; }
+
+sup.note-ref { line-height: 0; }
+sup.note-ref a { color: var(--accent); text-decoration: underline; }
+.notes { font-size: 15px; color: var(--text); }
+.notes ol { margin: 0; padding-left: 22px; }
+.notes li { margin-bottom: 12px; }
+.notes p { margin: 0 0 4px; }
+.notes li::marker { color: var(--accent); }
+.note-back { font-size: 14px; }
+
+table.facts { border-collapse: collapse; width: 100%; font-size: 15px; border: 1px solid var(--frame); margin-bottom: 22px; }
+table.facts caption {
+  caption-side: top;
+  text-align: left;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  padding: 10px 14px;
+  background: var(--band);
+  border: 1px solid var(--frame);
+  border-bottom: 0;
+}
+table.facts th, table.facts td { padding: 8px 14px; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; }
+table.facts th { width: 38%; background: var(--cell); font-weight: 600; }
+table.facts .reviewed { font-size: 14px; color: var(--muted); }
+
+article > footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 24rem;
+  padding: 10px 12px;
+  font: 16px/1.5 var(--mono);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 18px;
+  color: var(--bg);
+  background: var(--text);
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* D604: one column on a narrow screen. The contents list stays at the
+   top for jumps, and the notes come after the text. */
+@media (max-width: 1100px) {
+  .wrap { display: block; padding: 24px 20px; }
+  .contents { margin-bottom: 24px; }
+  .contents > div { position: static; }
+  aside { margin-top: 24px; }
+  .bar { padding: 12px 20px; }
+  article > h1 { font-size: 34px; }
+}

@@ -1,7 +1,7 @@
 //! The HTTP server.
 //!
-//! At step S1 the server saves a page to PostgreSQL and serves it as HTML
-//! through Askama templates (D258). Addresses have the form
+//! The server saves a page to PostgreSQL and serves it as HTML through
+//! Askama templates (D258), in the layout of D576. Addresses have the form
 //! `/wiki/Page_title` (D71).
 
 use askama::Template;
@@ -12,7 +12,29 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use serde::Deserialize;
 use std::net::SocketAddr;
+use std::sync::LazyLock;
+use wiki_render::Section;
 use wiki_store::{Store, StoreError, Title};
+
+/// The stylesheet of each page.
+const CSS: &str = include_str!("../static/site.css");
+
+/// The address of the stylesheet. Its name holds a hash of its content, so
+/// a browser can keep it for a year and still gets each new version.
+static STYLESHEET: LazyLock<String> =
+    LazyLock::new(|| format!("/static/site-{:016x}.css", fnv1a(CSS.as_bytes())));
+
+/// The address of the stylesheet, for the templates.
+fn stylesheet() -> &'static str {
+    &STYLESHEET
+}
+
+/// The 64-bit FNV-1a hash. It names versions; it is not for security.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
 
 /// The title of the page at `/`.
 pub const MAIN_PAGE: &str = "Main_page";
@@ -110,6 +132,7 @@ pub fn app(store: Store) -> Router {
             get(|| async { Redirect::to(&format!("/wiki/{MAIN_PAGE}")) }),
         )
         .route("/health", get(|| async { "ok" }))
+        .route("/static/{file}", get(asset))
         .route("/wiki/{title}", get(read).post(save))
         .route("/wiki/{title}/edit", get(edit))
         .with_state(store)
@@ -121,6 +144,10 @@ struct PageView<'a> {
     title: &'a str,
     path: &'a str,
     body: &'a str,
+    notes: &'a str,
+    contents: &'a [Section],
+    revision: i64,
+    saved: &'a str,
 }
 
 #[derive(Template)]
@@ -208,14 +235,19 @@ async fn read(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
     }
     Ok(match store.load(&title).await? {
         Some(page) => {
-            let missing = store.missing(&wiki_render::links(&page.body)).await?;
-            let body = wiki_render::page(&page.body, &missing);
+            let parsed = wiki_render::Parsed::new(&page.body);
+            let missing = store.missing(&parsed.links()).await?;
+            let rendered = parsed.render(&missing);
             html(
                 StatusCode::OK,
                 &PageView {
                     title: title.as_str(),
                     path: &path,
-                    body: body.as_str(),
+                    body: rendered.body.as_str(),
+                    notes: rendered.notes.as_str(),
+                    contents: rendered.contents(),
+                    revision: page.revision,
+                    saved: &page.saved,
                 },
             )
         }
@@ -244,6 +276,23 @@ async fn edit(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
             body: &body,
         },
     ))
+}
+
+/// Serves the stylesheet under its versioned name. Any other name is not
+/// found.
+async fn asset(Path(file): Path<String>) -> Response {
+    if format!("/static/{file}") == stylesheet() {
+        (
+            [
+                (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            CSS,
+        )
+            .into_response()
+    } else {
+        StatusCode::NOT_FOUND.into_response()
+    }
 }
 
 #[derive(Deserialize)]
@@ -320,7 +369,65 @@ mod tests {
             body.contains("<p>One &lt;b&gt;.</p>\n<p>Two.</p>"),
             "{body}"
         );
+        assert!(body.contains("Revision 1, saved on 2"), "{body}");
+        assert!(body.contains("CC BY-SA 4.0"), "{body}");
+        assert!(!body.contains("class=\"contents\""), "{body}");
+        assert!(!body.contains("<aside"), "{body}");
         Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
+    async fn a_long_page_has_contents_and_notes(pool: PgPool) -> TestResult {
+        let text =
+            "%23+One%0A%0AA%5B%5En%5D.%0A%0A%23%23+Two%0A%0A%23%23+Three%0A%0A%5B%5En%5D%3A+Note.";
+        send(&pool, post("/wiki/Long", &format!("body={text}"))?).await?;
+        let (_, _, body) = send(&pool, get("/wiki/Long")?).await?;
+        assert!(
+            body.contains("<nav class=\"contents\" aria-label=\"Contents\">"),
+            "{body}"
+        );
+        assert!(
+            body.contains("<li class=\"level-2\"><a href=\"#Three\">Three</a></li>"),
+            "{body}"
+        );
+        assert!(body.contains("<h2 id=\"Two\">Two</h2>"), "{body}");
+        assert!(body.contains("<aside aria-label=\"Notes\">"), "{body}");
+        assert!(body.contains("<li id=\"note-1\">"), "{body}");
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
+    async fn the_stylesheet_has_a_versioned_name(pool: PgPool) -> TestResult {
+        let (_, _, page) = send(&pool, get("/wiki/Any")?).await?;
+        assert!(page.contains(&format!(
+            "<link rel=\"stylesheet\" href=\"{}\">",
+            super::stylesheet()
+        )));
+        let response = app(Store::from_pool(pool.clone()))
+            .oneshot(get(super::stylesheet())?)
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|v| v.to_str().ok()),
+            Some("public, max-age=31536000, immutable")
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await?;
+        assert_eq!(bytes, super::CSS.as_bytes());
+        for wrong in ["/static/site.css", "/static/site-0000000000000000.css"] {
+            let (status, _, _) = send(&pool, get(wrong)?).await?;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{wrong}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn fnv1a_matches_its_reference_values() {
+        assert_eq!(super::fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(super::fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(super::fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
     }
 
     #[sqlx::test(migrations = "../store/migrations")]

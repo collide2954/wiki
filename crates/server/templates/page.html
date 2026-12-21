@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block nav %}<a href="/wiki/{{ path }}" aria-current="page">Read</a> <a href="/wiki/{{ path }}/edit">Edit</a>{% endblock %}
-{% block main %}
+{% block contents %}{% if !contents.is_empty() %}
+<nav class="contents" aria-label="Contents">
+<div>
+<h2 class="label">Contents</h2>
+<ol>
+{% for s in contents %}<li class="level-{{ s.level }}"><a href="#{{ s.anchor }}">{{ s.text }}</a></li>
+{% endfor %}</ol>
+</div>
+</nav>
+{% endif %}{% endblock %}
+{% block article %}
 <h1>{{ title }}</h1>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}" aria-current="page">Read</a><a href="/wiki/{{ path }}/edit">Edit</a></nav>
+<div class="text">
 {{ body|safe }}
+</div>
+<footer>Revision {{ revision }}, saved on {{ saved }}. The text is under the license CC BY-SA 4.0.</footer>
 {% endblock %}
+{% block aside %}{% if !notes.is_empty() %}
+<aside aria-label="Notes">
+<h2 class="label">Notes</h2>
+{{ notes|safe }}
+</aside>
+{% endif %}{% endblock %}

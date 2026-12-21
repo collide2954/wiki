@@ -1,0 +1,9 @@
+[foo]: /foo-url "foo"
+[b~~~~    ruby z]:l
+
+[f-url
+
+[foo],
+[bar],
+[`ba2z]
+ $%@#~~~

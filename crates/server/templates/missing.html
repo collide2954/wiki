@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block nav %}<a href="/wiki/{{ path }}/edit">Create</a>{% endblock %}
-{% block main %}
+{% block article %}
 <h1>{{ title }}</h1>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}/edit">Create</a></nav>
+<div class="text">
 <p>This page does not exist. <a href="/wiki/{{ path }}/edit">Create the page</a>.</p>
+</div>
 {% endblock %}

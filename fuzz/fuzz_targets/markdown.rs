@@ -6,9 +6,9 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|s: &str| {
     let _ = wiki_render::commonmark(s);
-    let links = wiki_render::links(s);
-    let html = wiki_render::page(s, &links);
-    let lower = html.as_str().to_ascii_lowercase();
+    let parsed = wiki_render::Parsed::new(s);
+    let page = parsed.render(&parsed.links());
+    let lower = format!("{}{}", page.body.as_str(), page.notes.as_str()).to_ascii_lowercase();
     assert!(!lower.contains("<script"), "a script tag: {s:?}");
     for attr in ["href=\"", "src=\""] {
         for (i, _) in lower.match_indices(attr) {

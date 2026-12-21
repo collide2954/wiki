@@ -25,7 +25,7 @@ checks = ["just:prose"]
 
 [decisions.D34]
 milestone = "M1"
-checks = ["just:budgets"]
+checks = ["just:budgets", "just:e2e"]
 
 [decisions.D157]
 milestone = "M1"
@@ -178,3 +178,23 @@ checks = ["test:render::wiki_links_point_at_pages"]
 [decisions.D240]
 milestone = "M1"
 checks = ["test:render::footnotes_are_numbered_in_order_of_use"]
+
+[decisions.D216]
+milestone = "M1"
+checks = ["test:render::headings_get_anchors_and_make_the_contents"]
+
+[decisions.D243]
+milestone = "M1"
+checks = ["test:render::headings_get_anchors_and_make_the_contents"]
+
+[decisions.D505]
+milestone = "M1"
+checks = ["just:e2e"]
+
+[decisions.D576]
+milestone = "M1"
+checks = ["test:server::a_long_page_has_contents_and_notes", "just:e2e"]
+
+[decisions.D581]
+milestone = "M1"
+checks = ["test:render::a_fact_box_is_a_table_with_a_caption"]

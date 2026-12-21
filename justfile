@@ -47,6 +47,7 @@ registry-update log=(env("HOME") / "kb/notes/wiki/wiki-design-decisions.qmd"):
 # D34, D500: the budget file.
 budgets:
     cargo run -q -p xtask -- check-budgets
+    cargo test -q --release --locked -p wiki-render --test budget -- --ignored --nocapture
 
 # D656: the holes in the proofs match VERIFICATION.md.
 holes:

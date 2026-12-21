@@ -1,0 +1,9 @@
+[foo][
+
+[ref[ba8c
+  ```
+r]]: /uriref[bar]]
+[ref[bar]]: /uriref[bar]]
+
+[ref[ba
+[ref[bar]e: /uri

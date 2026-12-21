@@ -6,7 +6,12 @@ the size of a large public encyclopedia. The name of the project is not final.
 The project is at an early step. The server saves a page and shows it.
 The text of a page is Markdown, as the CommonMark specification 0.31.2
 gives it, with wiki links, footnotes and tables. A link to a page that
-does not exist is red.
+does not exist is red, and a link to another site has an arrow.
+
+A page has three columns. The contents are on the left, the text is in
+the middle, and the notes are on the right. On a narrow screen they follow each
+other in one column. The page uses the fonts of the system until the
+project serves its own fonts.
 
 ## Parts
 
