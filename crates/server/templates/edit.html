@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ title }}{% endblock %}
+{% block nav %}<a href="/wiki/{{ path }}">Read</a> <a href="/wiki/{{ path }}/edit" aria-current="page">Edit</a>{% endblock %}
+{% block main %}
+<h1>Edit {{ title }}</h1>
+<form method="post" action="/wiki/{{ path }}">
+<label for="body">Text</label>
+<textarea id="body" name="body">{{ body }}</textarea>
+<p><button type="submit">Save</button></p>
+</form>
+{% endblock %}

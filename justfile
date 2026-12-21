@@ -7,13 +7,17 @@ verus_version := "0.2026.12.13.c2ee748"
 verus_sha256 := "89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865"
 verus_dir := env("HOME") / ".cache/wiki-tools/verus" / verus_version / "verus-x86-linux"
 vale_version := "3.31.0"
+database_url := env("DATABASE_URL", "postgres://wiki:wiki@127.0.0.1:5432/wiki")
+pg_data := justfile_directory() / "target/pgdata"
+
+export DATABASE_URL := database_url
 
 # List the tasks.
 default:
     @just --list
 
 # Every gate, in the order of cost. CI runs the same gates as jobs.
-ci: toolchain actions-pinned registry budgets holes npm-bans commit-msg fmt lint patterns test coverage deny vet web prose proofs mutants fuzz
+ci: toolchain actions-pinned registry budgets holes npm-bans commit-msg fmt lint patterns test coverage deny vet web e2e prose proofs mutants fuzz
 
 # The fast gates, for the pre-push hook.
 quick: toolchain actions-pinned registry budgets holes npm-bans fmt lint patterns test
@@ -95,6 +99,25 @@ fuzz seconds="30":
 web:
     cd web && npm ci --no-audit --no-fund && npx biome ci . && npx tsc --noEmit && npx vitest run --coverage
 
+# D164, D498: browser tests against a real server and database. They need
+# `just db` and the browsers from `npx playwright install`.
+e2e *projects:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    libs="$HOME/.pixi/envs/playwright-libs/lib"
+    projects="{{projects}}"
+    if [ -z "${PW_BROWSER_LIBS:-}" ] && [ -d "$libs" ]; then
+        # This machine has no system libraries for the browsers. The folder
+        # supplies those of Chromium only. CI runs all three browsers.
+        export PW_BROWSER_LIBS="$libs"
+        if [ -z "$projects" ]; then projects=chromium; echo "Chromium only here. CI runs Firefox and WebKit."; fi
+    fi
+    args=()
+    for p in $projects; do args+=("--project=$p"); done
+    cd web
+    [ -d node_modules ] || npm ci --no-audit --no-fund
+    npx playwright test "${args[@]}"
+
 # D12: Vale with the Plain rules.
 prose:
     test -f vale/styles/Plain/Vocabulary.yml || { echo "the vale submodule is missing: git submodule update --init"; exit 1; }
@@ -123,6 +146,26 @@ bundle dest=(env("HOME") / "wiki-bundles"):
 # D647: each gate fails on a planted fault.
 selftest:
     scripts/selftest.sh
+
+# D165: start the test database. Docker when it works, else a local PostgreSQL 19.
+db:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if docker info >/dev/null 2>&1; then docker compose up -d --wait postgres; exit 0; fi
+    command -v pg_ctl >/dev/null || { echo "no Docker and no pg_ctl: install PostgreSQL 19"; exit 1; }
+    if [ ! -d "{{pg_data}}" ]; then
+        initdb -D "{{pg_data}}" -U wiki --auth=trust --no-instructions >/dev/null
+    fi
+    if ! pg_ctl -D "{{pg_data}}" status >/dev/null 2>&1; then
+        pg_ctl -D "{{pg_data}}" -l "{{pg_data}}/log" -o "-k {{pg_data}} -h 127.0.0.1 -p 5432" -w start >/dev/null
+    fi
+    psql -h 127.0.0.1 -U wiki -d postgres -tAc "select 1 from pg_database where datname = 'wiki'" | grep -q 1 \
+        || createdb -h 127.0.0.1 -U wiki wiki
+    echo "database ready at {{database_url}}"
+
+# Stop the local test database.
+db-stop:
+    pg_ctl -D "{{pg_data}}" stop -m fast
 
 # Use the hooks of the repository.
 hooks:

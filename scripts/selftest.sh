@@ -25,7 +25,6 @@ fresh() {
         git submodule --quiet foreach --recursive \
             'git ls-files -z | while IFS= read -r -d "" f; do printf "%s\0" "$sm_path/$f"; done'
     ) | (cd "$root" && xargs -0 cp --parents -t "$work/repo")
-    [ -d "$root/web/node_modules" ] && ln -s "$root/web/node_modules" "$work/repo/web/node_modules"
     (cd "$work/repo" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm "test: base" --no-verify)
 }
 
@@ -103,6 +102,9 @@ expect_fail web-types web \
 expect_fail web-test web \
     "sed -i 's/{ from: 2, to: 5 });/{ from: 2, to: 6 });/' web/src/editor.test.ts" \
     "AssertionError|expected"
+expect_fail e2e "e2e chromium" \
+    "sed -i 's/>Save</>Store</' crates/server/templates/edit.html" \
+    "1 failed"
 expect_fail prose prose \
     "printf '\nThe gates are very important.\n' >> README.md" \
     "Plain.Filler"

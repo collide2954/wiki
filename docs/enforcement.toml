@@ -130,3 +130,27 @@ checks = ["just:prose"]
 [decisions.D705]
 milestone = "M1"
 checks = ["just:selftest"]
+
+[decisions.D4]
+milestone = "M1"
+checks = ["test:store::revisions_cannot_change", "test:store::the_latest_revision_wins"]
+
+[decisions.D9]
+milestone = "M1"
+checks = ["just:e2e"]
+
+[decisions.D71]
+milestone = "M1"
+checks = ["test:store::underscores_and_spaces_become_one_space", "test:server::a_title_with_spaces_redirects"]
+
+[decisions.D159]
+milestone = "M1"
+manual = "Each crate has an error enum of its own. Messages from the catalog start in M2."
+
+[decisions.D258]
+milestone = "M1"
+checks = ["just:lint", "test:server::a_saved_page_reads_back"]
+
+[decisions.D648]
+milestone = "M1"
+checks = ["just:e2e"]

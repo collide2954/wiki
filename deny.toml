@@ -16,12 +16,14 @@ unused-allowed-license = "allow"
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# The crates of the workspace use paths. No crate is published (D10).
+allow-wildcard-paths = true
 # D503: each decision that rules out a tool adds it here. The npm part is in docs/bans.toml.
 deny = [
     { crate = "openssl", reason = "D158: rustls only, as few C libraries as possible" },
     { crate = "openssl-sys", reason = "D158: rustls only, as few C libraries as possible" },
-    { crate = "lazy_static", reason = "D158: std::sync::LazyLock does the same" },
-    { crate = "once_cell", reason = "D158: std::sync::OnceLock does the same" },
+    { crate = "lazy_static", reason = "D158: std::sync::LazyLock does the same", wrappers = ["sharded-slab"] },
+    { crate = "once_cell", reason = "D158: std::sync::OnceLock does the same", wrappers = ["tracing-subscriber"] },
     { crate = "sentry", reason = "D395: error tracking of the project's own, no outside service" },
     { crate = "typst", reason = "D427: a typesetting engine of the project's own" },
     { crate = "syntect", reason = "D138: tree-sitter grammars" },

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block nav %}<a href="/wiki/{{ path }}" aria-current="page">Read</a> <a href="/wiki/{{ path }}/edit">Edit</a>{% endblock %}
+{% block main %}
+<h1>{{ title }}</h1>
+{{ body|safe }}
+{% endblock %}

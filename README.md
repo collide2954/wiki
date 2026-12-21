@@ -3,8 +3,8 @@
 A wiki where writers edit the same page at the same time. It is built for
 the size of a large public encyclopedia. The name of the project is not final.
 
-The project is at its first step. The repository holds the quality gates
-and no wiki features yet.
+The project is at an early step. The server saves a page and shows it.
+The text of a page is plain paragraphs.
 
 ## Parts
 
@@ -30,9 +30,20 @@ and no wiki features yet.
   `cargo-fuzz` and `ast-grep`.
 - Node.js 24 or later.
 - Vale 3.
-- Docker, for the test database.
+- PostgreSQL 19, from Docker or installed on the machine.
 
 `just verus-install` gets the pinned Verus release and checks its SHA-256.
+
+## Run the server
+
+```bash
+just db
+cargo run -p wiki-server
+```
+
+`just db` starts PostgreSQL 19 in Docker. With no Docker, it starts a local
+PostgreSQL 19 with its data in `target/pgdata`. The server listens on
+`127.0.0.1:8080`. `WIKI_ADDR` and `DATABASE_URL` change the settings.
 
 ## Checks
 
@@ -40,7 +51,8 @@ and no wiki features yet.
 just ci
 ```
 
-`just ci` runs each gate. `just quick` runs the fast gates. `just selftest`
+`just ci` runs each gate. The tests need `just db` first. `just quick` runs
+the fast gates. `just selftest`
 puts a fault into a copy of the repository for each gate and makes sure
 that the gate fails. `CONTRIBUTING.md` gives the rules for a change.
 

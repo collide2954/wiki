@@ -1,7 +1,7 @@
 # D165: the services for tests. `docker compose up -d` starts them.
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_USER: wiki
       POSTGRES_PASSWORD: wiki

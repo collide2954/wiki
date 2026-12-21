@@ -20,6 +20,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  DATABASE_URL: postgres://wiki:wiki@127.0.0.1:5432/wiki
   TOOLS: just@1.60.0,cargo-deny@0.22.3,cargo-vet@0.10.5,cargo-llvm-cov@0.9.4,cargo-mutants@27.1.0,cargo-fuzz@0.13.2,ast-grep@0.51.4
 
 jobs:
@@ -27,6 +28,19 @@ jobs:
     name: Rust gates
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: wiki
+          POSTGRES_PASSWORD: wiki
+          POSTGRES_DB: wiki
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wiki"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +71,44 @@ jobs:
         with:
           tool: just@1.60.0
       - run: just web
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: wiki
+          POSTGRES_PASSWORD: wiki
+          POSTGRES_DB: wiki
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wiki"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: just@1.60.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cd web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium firefox webkit
+      - run: cargo build -p wiki-server --locked
+      - run: just e2e chromium firefox webkit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
 
   proofs:
     name: Verus proofs
@@ -131,6 +183,19 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: wiki
+          POSTGRES_PASSWORD: wiki
+          POSTGRES_DB: wiki
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wiki"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -140,9 +205,9 @@ jobs:
         with:
           tool: ${{ env.TOOLS }}
       - run: rustup toolchain install nightly --profile minimal
-      - run: cd web && npm ci --no-audit --no-fund
+      - run: cd web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Run the self-test, without the prose gate
         run: |
-          for g in toolchain actions-pinned registry registry-unknown-check budgets holes npm-bans commit-msg fmt lint-unwrap lint-unsafe patterns test coverage deny web-types web-test proofs mutants fuzz; do
+          for g in toolchain actions-pinned registry registry-unknown-check budgets holes npm-bans commit-msg fmt lint-unwrap lint-unsafe patterns test coverage deny web-types web-test e2e proofs mutants fuzz; do
             scripts/selftest.sh "$g"
           done

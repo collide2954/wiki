@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} - wiki</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.5; margin: 0 auto; max-width: 66ch; padding: 1rem; color: #1c1c1e; background: #fff; }
+  a { color: #1d4ed8; text-decoration: underline; }
+  nav { font-family: system-ui, sans-serif; font-size: 15px; display: flex; gap: 1rem; border-bottom: 1px solid #ccc; padding-bottom: .5rem; }
+  h1 { font-weight: 600; }
+  textarea { width: 100%; min-height: 20rem; font: 16px/1.5 ui-monospace, monospace; }
+  @media (prefers-color-scheme: dark) { body { background: #1c1c1e; color: #e6e6e6; } a { color: #8ab4f8; } }
+</style>
+</head>
+<body>
+<nav>{% block nav %}{% endblock %}</nav>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>
