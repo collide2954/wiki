@@ -1,0 +1,132 @@
+# The milestone of each decision and the checks that enforce it (D496, D499).
+#
+# A check is `just:<recipe>` or `test:<crate>::<function>`. A decision of a
+# milestone that has started needs a check, or a `manual` reason. Decisions
+# that are not listed here are not planned yet. `cargo xtask check-registry`
+# reads this file.
+
+current = "M1"
+
+[decisions.D8]
+milestone = "M1"
+checks = ["just:lint", "just:coverage", "just:mutants", "just:fuzz", "just:proofs"]
+
+[decisions.D10]
+milestone = "M1"
+manual = "The LICENSE file and the `license` field of each crate. A person checks them at each release."
+
+[decisions.D11]
+milestone = "M1"
+checks = ["just:commit-msg", "test:xtask::a_bad_type_fails", "test:xtask::a_long_subject_fails"]
+
+[decisions.D12]
+milestone = "M1"
+checks = ["just:prose"]
+
+[decisions.D34]
+milestone = "M1"
+checks = ["just:budgets"]
+
+[decisions.D157]
+milestone = "M1"
+checks = ["just:toolchain"]
+
+[decisions.D158]
+milestone = "M1"
+checks = ["just:deny", "just:vet"]
+
+[decisions.D162]
+milestone = "M1"
+checks = ["just:fuzz"]
+
+[decisions.D163]
+milestone = "M1"
+checks = ["just:mutants"]
+
+[decisions.D164]
+milestone = "M1"
+checks = ["just:web"]
+
+[decisions.D165]
+milestone = "M1"
+manual = "The repository has a justfile and no pixi files. A person checks it at each review."
+
+[decisions.D169]
+milestone = "M1"
+checks = ["just:actions-pinned"]
+
+[decisions.D260]
+milestone = "M1"
+checks = ["just:web"]
+
+[decisions.D496]
+milestone = "M1"
+checks = ["just:registry"]
+
+[decisions.D497]
+milestone = "M1"
+checks = ["just:registry", "test:xtask::parse_log_reads_rows_in_order"]
+
+[decisions.D499]
+milestone = "M1"
+checks = ["just:registry"]
+
+[decisions.D500]
+milestone = "M1"
+checks = ["just:budgets"]
+
+[decisions.D503]
+milestone = "M1"
+checks = ["just:deny", "just:npm-bans", "test:xtask::mentions_finds_keys_and_lock_paths"]
+
+[decisions.D504]
+milestone = "M1"
+checks = ["just:patterns"]
+
+[decisions.D507]
+milestone = "M1"
+checks = ["just:commit-msg", "test:xtask::a_missing_refs_line_fails"]
+
+[decisions.D515]
+milestone = "M1"
+checks = ["just:commit-msg", "test:xtask::an_unknown_decision_fails"]
+
+[decisions.D647]
+milestone = "M1"
+checks = ["just:selftest"]
+
+[decisions.D654]
+milestone = "M1"
+checks = ["just:proofs"]
+
+[decisions.D655]
+milestone = "M1"
+manual = "Brett approves each specification in VERIFICATION.md before its proof."
+
+[decisions.D656]
+milestone = "M1"
+checks = ["just:holes", "test:xtask::listed_refuses_a_hole_with_no_reason"]
+
+[decisions.D657]
+milestone = "M1"
+checks = ["test:text::checked_end_matches_its_specification"]
+
+[decisions.D660]
+milestone = "M1"
+checks = ["just:proofs"]
+
+[decisions.D661]
+milestone = "M1"
+checks = ["just:proofs"]
+
+[decisions.D703]
+milestone = "M1"
+manual = "The repository is collide2954/wiki until the name is decided."
+
+[decisions.D704]
+milestone = "M1"
+checks = ["just:prose"]
+
+[decisions.D705]
+milestone = "M1"
+checks = ["just:selftest"]

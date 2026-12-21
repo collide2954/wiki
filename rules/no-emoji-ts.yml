@@ -1,0 +1,10 @@
+# D504, D14: no emoji in interface text.
+id: no-emoji-ts
+language: typescript
+severity: error
+message: An emoji in a string. Interface text has no emoji (D14, D504).
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+  regex: '\p{Extended_Pictographic}'

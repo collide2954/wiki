@@ -1,0 +1,129 @@
+# Tasks of the project (D165). `just ci` runs every gate (D8, D647).
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+rust := "1.100.1"
+verus_version := "0.2026.12.13.c2ee748"
+verus_sha256 := "89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865"
+verus_dir := env("HOME") / ".cache/wiki-tools/verus" / verus_version / "verus-x86-linux"
+vale_version := "3.31.0"
+
+# List the tasks.
+default:
+    @just --list
+
+# Every gate, in the order of cost. CI runs the same gates as jobs.
+ci: toolchain actions-pinned registry budgets holes npm-bans commit-msg fmt lint patterns test coverage deny vet web prose proofs mutants fuzz
+
+# The fast gates, for the pre-push hook.
+quick: toolchain actions-pinned registry budgets holes npm-bans fmt lint patterns test
+
+# D157, D660: the toolchain pin and the Rust version of Verus agree.
+toolchain:
+    grep -qx 'channel = "{{rust}}"' rust-toolchain.toml
+
+# D169: each action in a workflow is pinned by a full commit SHA.
+actions-pinned:
+    ! grep -rnE '^\s*-?\s*uses:\s' .github/workflows | grep -vE 'uses:\s+[^@]+@[0-9a-f]{40}(\s|$)'
+
+# D496 to D499: the registry matches the enforcement map.
+registry:
+    cargo run -q -p xtask -- check-registry
+
+# Write docs/decisions.toml from the private decision log.
+registry-update log=(env("HOME") / "kb/notes/wiki/wiki-design-decisions.qmd"):
+    cargo run -q -p xtask -- registry {{log}}
+
+# D34, D500: the budget file.
+budgets:
+    cargo run -q -p xtask -- check-budgets
+
+# D656: the holes in the proofs match VERIFICATION.md.
+holes:
+    cargo run -q -p xtask -- check-holes
+
+# D503: the npm part of the ban list.
+npm-bans:
+    cargo run -q -p xtask -- check-npm-bans
+
+# D11, D507, D515: the commit messages from `base` to HEAD.
+commit-msg base="HEAD~1":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    msg=$(mktemp)
+    if ! git rev-parse -q --verify "{{base}}" >/dev/null; then range=HEAD; else range="{{base}}..HEAD"; fi
+    for c in $(git rev-list --no-merges "$range"); do
+        git log -1 --format=%B "$c" > "$msg"
+        cargo run -q -p xtask -- check-commit "$msg" || { echo "in commit $c"; exit 1; }
+    done
+
+fmt:
+    cargo fmt --all -- --check
+
+# D8: Clippy at the pedantic level, warnings as errors, no unsafe code.
+lint:
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+
+# D504: forbidden code patterns.
+patterns:
+    ast-grep scan --error
+
+test:
+    cargo test --workspace --locked
+
+# D8: at least 95 percent of the lines of the product crates.
+coverage:
+    cargo llvm-cov --workspace --exclude xtask --locked --fail-under-lines 95
+
+# D158, D503
+deny:
+    cargo deny --locked check
+
+# D158: an audit for each crate.
+vet:
+    cargo vet --locked
+
+# D163: each mutant of a core crate dies.
+mutants:
+    cargo mutants --package wiki-text --no-shuffle -- --locked
+
+# D162: a short fuzz run of each target. The nightly runs last for hours.
+fuzz seconds="30":
+    cd fuzz && for t in $(cargo +nightly fuzz list); do cargo +nightly fuzz run --target x86_64-unknown-linux-gnu "$t" -- -max_total_time={{seconds}}; done
+
+# D164, D260: lint, types and unit tests of the TypeScript.
+web:
+    cd web && npm ci --no-audit --no-fund && npx biome ci . && npx tsc --noEmit && npx vitest run --coverage
+
+# D12: Vale with the Plain rules.
+prose:
+    test -f vale/styles/Plain/Vocabulary.yml || { echo "the vale submodule is missing: git submodule update --init"; exit 1; }
+    vale README.md VERIFICATION.md CONTRIBUTING.md docs
+
+# D660: install the pinned Verus release and check its SHA-256.
+verus-install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -x "{{verus_dir}}/verus" ]; then exit 0; fi
+    dir=$(dirname "{{verus_dir}}"); mkdir -p "$dir"; cd "$dir"
+    zip="verus-{{verus_version}}-x86-linux.zip"
+    curl -sSfLO "https://github.com/verus-lang/verus/releases/download/release/{{verus_version}}/$zip"
+    echo "{{verus_sha256}}  $zip" | sha256sum -c -
+    python3 -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall('.')" "$zip"
+    chmod +x "{{verus_dir}}"/{verus,rust_verify,z3,cargo-verus}
+
+# D654, D661: Verus proofs, with a time limit for the whole job.
+proofs: verus-install
+    cd crates/text && PATH="{{verus_dir}}:$PATH" timeout 1800 cargo verus verify
+
+# D646: a git bundle of all branches and tags, for a second place.
+bundle dest=(env("HOME") / "wiki-bundles"):
+    mkdir -p {{dest}} && git bundle create {{dest}}/wiki-$(date +%Y-%m-%d).bundle --all
+
+# D647: each gate fails on a planted fault.
+selftest:
+    scripts/selftest.sh
+
+# Use the hooks of the repository.
+hooks:
+    git config core.hooksPath .githooks

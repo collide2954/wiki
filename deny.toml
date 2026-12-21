@@ -1,0 +1,38 @@
+# D158 and D503. `cargo deny check` runs in `just deny`.
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# D10: the project is Apache-2.0. These licenses are compatible with it.
+allow = ["Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib"]
+confidence-threshold = 0.93
+# The list is for crates to come. An unused entry is not a fault.
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# D503: each decision that rules out a tool adds it here. The npm part is in docs/bans.toml.
+deny = [
+    { crate = "openssl", reason = "D158: rustls only, as few C libraries as possible" },
+    { crate = "openssl-sys", reason = "D158: rustls only, as few C libraries as possible" },
+    { crate = "lazy_static", reason = "D158: std::sync::LazyLock does the same" },
+    { crate = "once_cell", reason = "D158: std::sync::OnceLock does the same" },
+    { crate = "sentry", reason = "D395: error tracking of the project's own, no outside service" },
+    { crate = "typst", reason = "D427: a typesetting engine of the project's own" },
+    { crate = "syntect", reason = "D138: tree-sitter grammars" },
+    { crate = "comrak", reason = "D120: a parser of the project's own" },
+    { crate = "pulldown-cmark", reason = "D120: a parser of the project's own" },
+    { crate = "katex", reason = "D19: MathML from the server" },
+    { crate = "maud", reason = "D258: Askama templates" },
+    { crate = "redis", reason = "D149: a job queue in PostgreSQL" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

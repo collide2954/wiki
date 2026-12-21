@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The fast gates before each push. CI runs every gate.
+set -euo pipefail
+exec just quick

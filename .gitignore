@@ -1,0 +1,10 @@
+/target
+/web/node_modules
+/web/coverage
+/web/dist
+/fuzz/target
+/fuzz/corpus/*/.*
+/fuzz/artifacts
+/web/test-results
+/web/playwright-report
+/mutants.out*

@@ -1,0 +1,22 @@
+[package]
+name = "wiki-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+wiki-text = { path = "../crates/text" }
+
+# Not part of the main workspace, because cargo-fuzz needs nightly Rust.
+[workspace]
+
+[[bin]]
+name = "ranges"
+path = "fuzz_targets/ranges.rs"
+test = false
+doc = false
+bench = false

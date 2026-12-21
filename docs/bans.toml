@@ -1,0 +1,24 @@
+# D503: the npm part of the ban list. `cargo xtask check-npm-bans` reads it.
+# deny.toml holds the Rust part.
+
+npm = [
+    { name = "react", decisions = ["D6", "D122"] },
+    { name = "react-dom", decisions = ["D6", "D122"] },
+    { name = "preact", decisions = ["D6", "D122"] },
+    { name = "vue", decisions = ["D6", "D122"] },
+    { name = "svelte", decisions = ["D6", "D122"] },
+    { name = "solid-js", decisions = ["D6", "D122"] },
+    { name = "@angular/core", decisions = ["D6", "D122"] },
+    { name = "jquery", decisions = ["D6", "D122"] },
+    { name = "tailwindcss", decisions = ["D122"] },
+    { name = "eslint", decisions = ["D260"] },
+    { name = "prettier", decisions = ["D260"] },
+    { name = "katex", decisions = ["D19"] },
+    { name = "mathjax", decisions = ["D19"] },
+    { name = "mermaid", decisions = ["D136"] },
+    { name = "highlight.js", decisions = ["D138"] },
+    { name = "prismjs", decisions = ["D138"] },
+    { name = "prosemirror-model", decisions = ["D121"] },
+    { name = "@sentry/browser", decisions = ["D395"] },
+    { name = "typst", decisions = ["D427"] },
+]

@@ -1,0 +1,5 @@
+# D157: a pinned stable toolchain. Verus (D660) needs the same version.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt", "llvm-tools"]
+profile = "minimal"

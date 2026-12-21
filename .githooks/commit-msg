@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# D11, D507, D515: check the commit message.
+set -euo pipefail
+exec cargo run -q -p xtask -- check-commit "$1"

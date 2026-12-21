@@ -1,0 +1,11 @@
+# D267, D504: no spinners. A long wait shows plain text.
+id: no-spinner
+language: typescript
+severity: error
+message: A spinner. A wait over 100 ms shows plain text (D267, D504).
+rule:
+  any:
+    - kind: identifier
+    - kind: property_identifier
+    - kind: string_fragment
+  regex: '(?i)spinner'

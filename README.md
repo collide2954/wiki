@@ -1,0 +1,56 @@
+# wiki
+
+A wiki where writers edit the same page at the same time. It is built for
+the size of a large public encyclopedia. The name of the project is not final.
+
+The project is at its first step. The repository holds the quality gates
+and no wiki features yet.
+
+## Parts
+
+| Folder | Contents |
+|:--|:--|
+| `crates/text` | The text model, with proofs by Verus |
+| `crates/render` | HTML output |
+| `crates/store` | Pages and revisions in PostgreSQL |
+| `crates/sync` | Live sessions, in which writers edit a page together |
+| `crates/search` | Search over pages |
+| `crates/server` | The HTTP server |
+| `crates/cli` | The tool for operators |
+| `web` | The editor module, in TypeScript |
+| `xtask` | The checks of the project rules |
+| `fuzz` | Fuzz targets |
+| `docs` | The rule list and the map of checks |
+
+## Requirements
+
+- Rust, from `rustup`. The file `rust-toolchain.toml` sets the version.
+- Nightly Rust, for the fuzz targets only.
+- `just`, `cargo-deny`, `cargo-vet`, `cargo-llvm-cov`, `cargo-mutants`,
+  `cargo-fuzz` and `ast-grep`.
+- Node.js 24 or later.
+- Vale 3.
+- Docker, for the test database.
+
+`just verus-install` gets the pinned Verus release and checks its SHA-256.
+
+## Checks
+
+```bash
+just ci
+```
+
+`just ci` runs each gate. `just quick` runs the fast gates. `just selftest`
+puts a fault into a copy of the repository for each gate and makes sure
+that the gate fails. `CONTRIBUTING.md` gives the rules for a change.
+
+## Rules
+
+`docs/decisions.toml` holds each design rule of the project, with its
+number. `docs/enforcement.toml` gives the checks for each rule. The build
+fails when a rule of the current milestone has no check and no written
+reason.
+
+## License
+
+The Apache License 2.0. See `LICENSE`.

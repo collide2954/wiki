@@ -1,0 +1,3 @@
+# D504: forbidden code patterns. `just patterns` runs them.
+ruleDirs:
+  - rules

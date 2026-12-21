@@ -1,0 +1,107 @@
+# D500: every budget of the project, in one file. The benchmarks and the
+# browser tests read it. `cargo xtask check-budgets` checks it against the
+# decision registry.
+
+[[budget]]
+name = "cached_page"
+what = "A cached page, measured at the server"
+value = 10
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "uncached_render"
+what = "An uncached render of a 100 KB page"
+value = 50
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "local_keystroke"
+what = "A keystroke on the screen of its author"
+value = 16
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "remote_keystroke"
+what = "A keystroke on the screen of another editor"
+value = 150
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "search"
+what = "A search answer"
+value = 50
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "save_revision"
+what = "A saved revision"
+value = 100
+unit = "ms"
+percentile = 99
+decisions = ["D34"]
+
+[[budget]]
+name = "page_weight"
+what = "The weight of a page before its fonts"
+value = 100
+unit = "KB"
+percentile = 100
+decisions = ["D34"]
+
+[[budget]]
+name = "largest_contentful_paint"
+what = "Largest Contentful Paint on a phone of middle range on 4G"
+value = 1.5
+unit = "s"
+percentile = 75
+decisions = ["D382"]
+
+[[budget]]
+name = "cumulative_layout_shift"
+what = "Cumulative Layout Shift on a phone of middle range on 4G"
+value = 0.05
+unit = "ratio"
+percentile = 75
+decisions = ["D382"]
+
+[[budget]]
+name = "interaction_to_next_paint"
+what = "Interaction to Next Paint on a phone of middle range on 4G"
+value = 100
+unit = "ms"
+percentile = 75
+decisions = ["D382"]
+
+[[budget]]
+name = "search_freshness"
+what = "A saved page is in search results"
+value = 5
+unit = "s"
+percentile = 99
+decisions = ["D383"]
+
+[[budget]]
+name = "navigation"
+what = "A page shows after a click on a link"
+value = 100
+unit = "ms"
+percentile = 99
+decisions = ["D663"]
+
+[[budget]]
+name = "edit_visible"
+what = "A saved edit reaches each reader"
+value = 1
+unit = "s"
+percentile = 99
+decisions = ["D664"]

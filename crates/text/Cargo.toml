@@ -1,0 +1,21 @@
+[package]
+name = "wiki-text"
+description = "The text model of the wiki: positions, ranges and their proofs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vstd.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+# D654: the proofs live in this crate, in `verus!` blocks.
+[package.metadata.verus]
+verify = true
