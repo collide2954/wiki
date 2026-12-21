@@ -174,6 +174,42 @@ impl Store {
         id::encode(&public).ok_or(StoreError::Text(public))
     }
 
+    /// Adds one Loro update to the record of the live session of a page
+    /// (D389).
+    ///
+    /// # Errors
+    ///
+    /// Gives an error if the database fails.
+    pub async fn append_session_update(
+        &self,
+        title: &Title,
+        update: &[u8],
+    ) -> Result<(), StoreError> {
+        sqlx::query("insert into session_updates (wiki, title, body) values ($1, $2, $3)")
+            .bind(WIKI)
+            .bind(title.as_str())
+            .bind(update)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// The Loro updates of the live session of a page, in the order of
+    /// their writes. None for a page that has had no session.
+    ///
+    /// # Errors
+    ///
+    /// Gives an error if the database fails.
+    pub async fn session_updates(&self, title: &Title) -> Result<Vec<Vec<u8>>, StoreError> {
+        Ok(sqlx::query_scalar(
+            "select body from session_updates where wiki = $1 and title = $2 order by seq",
+        )
+        .bind(WIKI)
+        .bind(title.as_str())
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
     /// The title and text of the latest revision of each page, in order of
     /// title, to fill the search index at startup.
     ///
@@ -539,6 +575,24 @@ mod tests {
         let url = std::env::var("DATABASE_URL").unwrap_or_default();
         let store = Store::connect(&url).await?;
         store.migrate().await?;
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn session_updates_load_in_their_order(
+        pool: PgPool,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let store = Store::from_pool(pool);
+        let page = Title::parse("Live")?;
+        let other = Title::parse("Other")?;
+        assert_eq!(store.session_updates(&page).await?, Vec::<Vec<u8>>::new());
+        store.append_session_update(&page, b"one").await?;
+        store.append_session_update(&other, b"else").await?;
+        store.append_session_update(&page, b"two").await?;
+        assert_eq!(
+            store.session_updates(&page).await?,
+            vec![b"one".to_vec(), b"two".to_vec()]
+        );
         Ok(())
     }
 }

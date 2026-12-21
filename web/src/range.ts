@@ -1,6 +1,5 @@
 /**
- * The editor module (D6). Step S6 adds the editor itself. This file holds
- * the helpers that the editor needs first.
+ * Ranges of text in the editor (D6).
  */
 
 /** A half-open range of UTF-16 code units in the text of the editor. */

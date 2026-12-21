@@ -13,6 +13,13 @@ A search box is at the top of each page. A saved page is in the search
 results within a second. The index is in memory, and the server fills it
 from the database when it starts.
 
+More than one person can edit a page at the same time. Each editor sees
+the text of the others as they type, with their names and selections.
+The page looks rendered while you type, and the Markdown marks show only
+on the line with the cursor. The Source button shows all the marks. The
+server writes the changes each second, and saves a revision after 5
+minutes without typing. Without JavaScript, the edit page is a plain form.
+
 Each save makes a new revision with a short summary. A revision never
 changes after it is saved. The history of a page shows a chart of its size
 through time and a list of its revisions. Two revisions compare as a diff

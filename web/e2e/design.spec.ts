@@ -43,6 +43,7 @@ function budget(name: string): number {
 async function samplePage(page: Page, name: string): Promise<string> {
   const path = `/wiki/Design_${name}_${Date.now()}`;
   await page.goto(`${path}/edit`);
+  await expect(page.locator(".cm-content")).toBeVisible();
   await page.getByLabel("Text").fill(text);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(path);
@@ -134,10 +135,12 @@ test(
       else bytes += size;
     });
     await page.goto(path, { waitUntil: "networkidle" });
+    // The edit screen has its own weight (D707), in live.spec.ts.
+    const reading = bytes;
     await page.goto(`${path}/edit`, { waitUntil: "networkidle" });
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(new URL(url).origin, url).toBe(origin);
-    expect(bytes / 1024).toBeLessThanOrEqual(budget("page_weight"));
+    expect(reading / 1024).toBeLessThanOrEqual(budget("page_weight"));
     info.annotations.push({ type: "font bytes", description: String(fonts) });
   },
 );

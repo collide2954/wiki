@@ -17,7 +17,9 @@ use wiki_render::Section;
 use wiki_search::{Hit, Search, SearchError};
 use wiki_store::{Store, StoreError, Title};
 
+mod editor;
 mod fonts;
+mod live;
 
 /// The stylesheet of each page: the font faces of D29, then the rules.
 const CSS: &str = concat!(
@@ -161,6 +163,13 @@ fn search_text(body: &str) -> String {
 struct AppState {
     store: Store,
     search: Search,
+    live: live::Live,
+}
+
+impl axum::extract::FromRef<AppState> for live::Live {
+    fn from_ref(state: &AppState) -> Self {
+        state.live.clone()
+    }
 }
 
 impl axum::extract::FromRef<AppState> for Store {
@@ -177,6 +186,15 @@ impl axum::extract::FromRef<AppState> for Search {
 
 /// The routes of the wiki.
 pub fn app(store: Store, search: Search) -> Router {
+    let live = live::Live::new(store.clone(), search.clone(), live::IDLE);
+    routes(AppState {
+        store,
+        search,
+        live,
+    })
+}
+
+fn routes(state: AppState) -> Router {
     Router::new()
         .route(
             "/",
@@ -185,14 +203,16 @@ pub fn app(store: Store, search: Search) -> Router {
         .route("/health", get(|| async { "ok" }))
         .route("/static/{file}", get(asset))
         .route("/static/fonts/{version}/{file}", get(font))
+        .route("/static/editor/{version}/{file}", get(editor_file))
         .route("/wiki/{title}", get(read).post(save))
         .route("/wiki/{title}/edit", get(edit))
         .route("/wiki/{title}/history", get(history))
         .route("/wiki/{title}/diff", get(diff))
         .route("/wiki/{title}/links", get(links_here))
+        .route("/wiki/{title}/live", get(live::connect))
         .route("/search", get(search_page))
         .route("/api/titles", get(titles))
-        .with_state(AppState { store, search })
+        .with_state(state)
 }
 
 #[derive(Template)]
@@ -328,6 +348,8 @@ struct EditView<'a> {
     title: &'a str,
     path: &'a str,
     body: &'a str,
+    /// The addresses of the live editor, if the binary has it.
+    editor: Option<&'a editor::Addresses>,
 }
 
 #[derive(Template)]
@@ -469,8 +491,14 @@ async fn edit(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
             title: title.as_str(),
             path: &path,
             body: &body,
+            editor: editor::built(),
         },
     ))
+}
+
+/// Serves a file of the editor bundle.
+async fn editor_file(uri: axum::http::Uri, headers: axum::http::HeaderMap) -> Response {
+    editor::serve(editor::BUNDLE.as_ref(), uri.path(), &headers)
 }
 
 /// Serves the stylesheet under its versioned name. Any other name is not
@@ -649,17 +677,34 @@ async fn diff(
 }
 
 async fn save(
-    State(store): State<Store>,
-    State(search): State<Search>,
+    State(state): State<AppState>,
     Path(raw): Path<String>,
     Form(form): Form<SaveForm>,
 ) -> Result<Response, PageError> {
     let title = title(&raw)?;
     let body = form.body.replace("\r\n", "\n");
-    let links = wiki_render::links(&body);
-    store.save(&title, &body, &form.summary, &links).await?;
-    search.send(title.as_str(), &search_text(&body));
+    commit(&state.store, &state.search, &title, &body, &form.summary).await?;
+    if let Err(e) = state.live.saved_elsewhere(&title, &body).await {
+        // The revision is saved. The editors of a session see the change
+        // when they join again.
+        tracing::error!("session of {}: {e}", title.as_str());
+    }
     Ok(Redirect::to(&format!("/wiki/{}", title.to_path())).into_response())
+}
+
+/// Saves a text as a revision with its links, and sends it to the search
+/// index. Gives the public identifier of the revision.
+async fn commit(
+    store: &Store,
+    search: &Search,
+    title: &Title,
+    body: &str,
+    summary: &str,
+) -> Result<String, StoreError> {
+    let links = wiki_render::links(body);
+    let revision = store.save(title, body, summary, &links).await?;
+    search.send(title.as_str(), &search_text(body));
+    Ok(revision)
 }
 
 #[cfg(test)]

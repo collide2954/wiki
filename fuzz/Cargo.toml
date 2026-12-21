@@ -9,6 +9,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+loro = "1"
+wiki-sync = { path = "../crates/sync" }
 wiki-diff = { path = "../crates/diff" }
 wiki-render = { path = "../crates/render" }
 wiki-text = { path = "../crates/text" }
@@ -40,6 +42,13 @@ bench = false
 [[bin]]
 name = "markdown"
 path = "fuzz_targets/markdown.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sync"
+path = "fuzz_targets/sync.rs"
 test = false
 doc = false
 bench = false

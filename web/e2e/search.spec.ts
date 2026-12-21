@@ -9,6 +9,7 @@ test(
     const word = `zx${info.project.name}${Date.now()}`;
     const path = `/wiki/Search_${word}`;
     await page.goto(`${path}/edit`);
+    await expect(page.locator(".cm-content")).toBeVisible();
     await page.getByLabel("Text").fill(`A page with the rare word ${word} in it.`);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(path);

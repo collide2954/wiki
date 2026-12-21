@@ -120,6 +120,7 @@ mutants base="HEAD":
     set -euo pipefail
     cargo mutants --package wiki-text --no-shuffle -- --locked
     cargo mutants --package wiki-diff --test-package wiki-diff,wiki-render --no-shuffle -- --locked
+    cargo mutants --package wiki-sync --no-shuffle -- --locked
     parser=(cargo mutants --package wiki-markdown --test-package wiki-markdown,wiki-render --no-shuffle)
     if [ "{{base}}" = "all" ] || ! git rev-parse -q --verify "{{base}}^{commit}" >/dev/null; then
         "${parser[@]}" -j 4 -- --locked
@@ -159,7 +160,12 @@ e2e *projects:
     for p in $projects; do args+=("--project=$p"); done
     cd web
     [ -d node_modules ] || npm ci --no-audit --no-fund
-    npx playwright test "${args[@]}"
+    # The server puts the editor bundle into its binary when it is built.
+    npm run build
+    npx playwright test "${args[@]}" --grep-invert @timing
+    # Tests of a time budget run one at a time, so no other test takes the
+    # processor from them.
+    npx playwright test "${args[@]}" --grep @timing --workers=1
 
 # D12: Vale with the Plain rules.
 prose:

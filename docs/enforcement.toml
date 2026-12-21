@@ -133,7 +133,7 @@ checks = ["just:selftest"]
 
 [decisions.D4]
 milestone = "M1"
-checks = ["test:store::revisions_cannot_change", "test:store::the_latest_revision_wins"]
+checks = ["test:store::revisions_cannot_change", "test:store::the_latest_revision_wins", "test:server::two_editors_see_each_other_and_save", "test:sync::two_editors_reach_the_same_text", "just:fuzz", "just:e2e"]
 
 [decisions.D9]
 milestone = "M1"
@@ -246,3 +246,35 @@ checks = ["test:search::the_page_named_by_the_query_comes_first", "test:search::
 [decisions.D270]
 milestone = "M1"
 checks = ["test:server::a_saved_page_is_found_within_five_seconds"]
+
+[decisions.D144]
+milestone = "M1"
+checks = ["test:sync::a_client_message_reads_back", "test:sync::a_bad_frame_has_a_named_error", "test:server::a_bad_message_is_refused", "just:fuzz"]
+
+[decisions.D22]
+milestone = "M1"
+checks = ["just:web", "just:e2e"]
+
+[decisions.D23]
+milestone = "M1"
+checks = ["just:web", "test:server::two_editors_see_each_other_and_save", "just:e2e"]
+
+[decisions.D244]
+milestone = "M1"
+checks = ["test:server::a_pause_saves_and_the_session_comes_back"]
+
+[decisions.D389]
+milestone = "M1"
+checks = ["test:sync::a_flushed_session_loads_back", "test:server::a_pause_saves_and_the_session_comes_back"]
+
+[decisions.D578]
+milestone = "M1"
+checks = ["just:web", "just:e2e"]
+
+[decisions.D707]
+milestone = "M1"
+checks = ["just:e2e"]
+
+[decisions.D6]
+milestone = "M1"
+checks = ["just:e2e"]

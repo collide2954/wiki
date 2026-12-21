@@ -28,7 +28,7 @@ deny = [
     { crate = "openssl", reason = "D158: rustls only, as few C libraries as possible" },
     { crate = "openssl-sys", reason = "D158: rustls only, as few C libraries as possible" },
     { crate = "lazy_static", reason = "D158: std::sync::LazyLock does the same", wrappers = ["sharded-slab"] },
-    { crate = "once_cell", reason = "D158: std::sync::OnceLock does the same", wrappers = ["tracing-subscriber", "tantivy", "typetag"] },
+    { crate = "once_cell", reason = "D158: std::sync::OnceLock does the same", wrappers = ["tracing-subscriber", "tantivy", "typetag", "ahash", "enum_dispatch", "loro-internal", "loro-kv-store", "loro_fractional_index", "tracing-log"] },
     { crate = "sentry", reason = "D395: error tracking of the project's own, no outside service" },
     { crate = "typst", reason = "D427: a typesetting engine of the project's own" },
     { crate = "syntect", reason = "D138: tree-sitter grammars" },

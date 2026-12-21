@@ -13,6 +13,7 @@ test(
     ];
     for (const [text, summary] of saves) {
       await page.goto(`${path}/edit`);
+      await expect(page.locator(".cm-content")).toBeVisible();
       await page.getByLabel("Text").fill(text);
       await page.getByLabel("Summary of the change").fill(summary);
       await page.getByRole("button", { name: "Save" }).click();

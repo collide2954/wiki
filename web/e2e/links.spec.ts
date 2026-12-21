@@ -9,6 +9,7 @@ test(
     const target = `Target ${stamp}`;
     const source = `/wiki/Source_${stamp}`;
     await page.goto(`${source}/edit`);
+    await expect(page.locator(".cm-content")).toBeVisible();
     await page.getByLabel("Text").fill(`See [[${target}]].`);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(source);

@@ -14,7 +14,7 @@ publish = false
 vstd = "=0.0.0-2026-12-13-1030"
 proptest = { version = "1", default-features = false, features = ["std"] }
 askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
-axum = { version = "0.8", default-features = false, features = ["form", "http1", "tokio", "query", "json"] }
+axum = { version = "0.8", default-features = false, features = ["form", "http1", "tokio", "query", "json", "ws"] }
 serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros"] }
 thiserror = "2"
@@ -24,6 +24,9 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 wiki-diff = { path = "crates/diff" }
 wiki-search = { path = "crates/search" }
+wiki-sync = { path = "crates/sync" }
+# D4, D144: the live edit session. D708 allows its licenses.
+loro = "1"
 # D16: no memory maps and no compression; a small installation keeps the
 # index in memory.
 tantivy = { version = "0.27", default-features = false }

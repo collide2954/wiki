@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampRange } from "./editor.ts";
+import { clampRange } from "./range.ts";
 
 describe("clampRange", () => {
   it("keeps a range that fits", () => {

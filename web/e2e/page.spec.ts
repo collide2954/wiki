@@ -27,11 +27,15 @@ test(
     const toPath = (t: string) => `/wiki/${t.replaceAll(" ", "_")}`;
 
     await page.goto(`${toPath(target)}/edit`);
+
+    await expect(page.locator(".cm-content")).toBeVisible();
     await page.getByLabel("Text").fill("Here.");
     await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(toPath(target));
 
     const title = `Markdown ${stamp}`;
     await page.goto(`${toPath(title)}/edit`);
+    await expect(page.locator(".cm-content")).toBeVisible();
     await page
       .getByLabel("Text")
       .fill(
@@ -49,3 +53,15 @@ test(
     await expect(page).toHaveURL(toPath(target));
   },
 );
+
+test("the edit form works without JavaScript", { tag: ["@D6"] }, async ({ browser }, info) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  const path = `/wiki/Plain_form_${info.project.name}_${Date.now()}`;
+  await page.goto(`${path}/edit`);
+  await expect(page.locator(".cm-content")).toHaveCount(0);
+  await page.getByLabel("Text").fill("Saved by the plain form.");
+  await page.getByLabel("Summary of the change").fill("No script");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(path);
+  await expect(page.locator("main")).toContainText("Saved by the plain form.");
+});

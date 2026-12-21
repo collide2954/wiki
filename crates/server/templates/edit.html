@@ -3,11 +3,12 @@
 {% block article %}
 <h1>Edit {{ title }}</h1>
 <nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit" aria-current="page">Edit</a><a href="/wiki/{{ path }}/history">History</a><a href="/wiki/{{ path }}/links">Links here</a></nav>
-<form method="post" action="/wiki/{{ path }}">
+{% if let Some(editor) = editor %}<form method="post" action="/wiki/{{ path }}" data-live="/wiki/{{ path }}/live" data-wasm="{{ editor.wasm }}">{% else %}<form method="post" action="/wiki/{{ path }}">{% endif %}
 <label for="body">Text</label>
 <textarea id="body" name="body">{{ body }}</textarea>
 <p><label for="summary">Summary of the change</label>
 <input id="summary" name="summary" type="text" maxlength="500"></p>
 <p><button type="submit">Save</button></p>
 </form>
+{% if let Some(editor) = editor %}<script type="module" src="{{ editor.script }}"></script>{% endif %}
 {% endblock %}
