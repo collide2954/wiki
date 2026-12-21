@@ -49,7 +49,7 @@ checks = ["just:web"]
 
 [decisions.D165]
 milestone = "M1"
-manual = "The repository has a justfile and no pixi files. A person checks it at each review."
+manual = "The repository has a justfile, and Cargo and npm are its only package tools. A person checks it at each review."
 
 [decisions.D169]
 milestone = "M1"

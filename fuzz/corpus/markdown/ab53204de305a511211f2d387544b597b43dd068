@@ -1,0 +1,14 @@
+  <!-- fo-o -><foo@bar.example.com>
+- a
+ - b
+  - c
+
+- g
+   - d
+  - eJ b
+  - c
+
+- g
+   -   /url%c2%- f
+- o-o ->>g
+

@@ -1,0 +1,15 @@
+[foo]: /foo-url "foo"
+[b~~~~    ruby startline=q<a hr]: /bar-url
+ " bar"
+[baz]:l
+
+[*-url
+
+[foo],
+[bar],
+[
+
+[foo],
+[bar],
+[`ba2z]
+ ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ$%@#~~~

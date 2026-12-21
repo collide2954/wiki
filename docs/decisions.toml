@@ -824,7 +824,7 @@ rule = "Vitest unit tests and Playwright tests from end to end, with the coverag
 [[decision]]
 id = "D165"
 subject = "Tooling"
-rule = "Cargo, with `just` for the tasks and Docker for the test database. No pixi in this project."
+rule = "Cargo, with `just` for the tasks. Cargo and npm are the only package tools of the project, and D712 sets the test database. The project text does not name other package tools."
 
 [[decision]]
 id = "D166"
@@ -3530,3 +3530,33 @@ rule = "The self-test of D647 runs each night and on request, because it takes m
 id = "D706"
 subject = "Prose of commit messages"
 rule = "Each commit message passes Vale with the Plain rules. The `commit-msg` hook checks it before the commit. The CI prose job checks each pushed commit. Messages before the tag `v2026.12.20.2` stay as they are."
+
+[[decision]]
+id = "D707"
+subject = "Editor budget"
+rule = "The edit screen has its own weight budget of 1.5 MB compressed, before fonts. Reading pages keep the 100 KB budget of D34. The module for live editing loads only on the edit screen."
+
+[[decision]]
+id = "D708"
+subject = "Licenses of dependencies"
+rule = "Dependencies may also use the Mozilla Public License 2.0 and the Boost Software License 1.0. The server can then use the `loro` crate of D4. The project does not change files under the Mozilla license."
+
+[[decision]]
+id = "D709"
+subject = "Titles as you type"
+rule = "Reading pages may load one small deferred script, under 5 KB compressed, for titles as you type (D54). The search box works as a plain form without it. This is the only exception to D6 outside the editor."
+
+[[decision]]
+id = "D710"
+subject = "Compression library"
+rule = "The `zstd` crate, which wraps the C library, is an exception to D158, because only it compresses with a dictionary (D386). `deny.toml` lists the reason. Review again when a pure Rust encoder supports dictionaries."
+
+[[decision]]
+id = "D711"
+subject = "Prose rules on GitHub"
+rule = "Brett adds a read-only token for the prose-style repository as the secret `PROSE_STYLE_TOKEN`. The rules stay private."
+
+[[decision]]
+id = "D712"
+subject = "Local database"
+rule = "Local tests use a PostgreSQL server installed on the machine. Docker is optional. The project does not say how a developer installs it. GitHub CI uses its own PostgreSQL service."

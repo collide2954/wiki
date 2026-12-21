@@ -147,13 +147,13 @@ web:
 e2e *projects:
     #!/usr/bin/env bash
     set -euo pipefail
-    libs="$HOME/.pixi/envs/playwright-libs/lib"
     projects="{{projects}}"
-    if [ -z "${PW_BROWSER_LIBS:-}" ] && [ -d "$libs" ]; then
-        # This machine has no system libraries for the browsers. The folder
-        # supplies those of Chromium only. CI runs all three browsers.
-        export PW_BROWSER_LIBS="$libs"
-        if [ -z "$projects" ]; then projects=chromium; echo "Chromium only here. CI runs Firefox and WebKit."; fi
+    if [ -n "${PW_BROWSER_LIBS:-}" ] && [ -z "$projects" ]; then
+        # PW_BROWSER_LIBS names a folder of system libraries for a machine
+        # that has none. Such a folder supplies those of Chromium only. CI
+        # runs all three browsers.
+        projects=chromium
+        echo "Chromium only here. CI runs Firefox and WebKit."
     fi
     args=()
     for p in $projects; do args+=("--project=$p"); done

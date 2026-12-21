@@ -1,0 +1,9 @@
+[foo]: /bar]: /bar-url
+ " bar"
+[ba\	-\	#A\a\rl
+
+[fk: /bar-url
+ " bar"
+[ba\	#\	#]] | 2Ao] |az "foo\"bar\baz"
+
+[foo]

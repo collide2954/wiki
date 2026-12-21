@@ -1,0 +1,9 @@
+[foo]: /foo-url "foo"
+[bar]: /bar-url
+ " bar"
+[baz]: /bazQQQQQQQQQQQQQQQQQQQQQQQQQ/foo-url "foo"
+[bar]: /bar-url
+ " bar"
+[baz]: /bazQQQQQQQQQQQQQQQQQQQQoo],
+[bar],
+[`baz]

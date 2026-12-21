@@ -1,0 +1,13 @@
+<![CDATA[
+function mchwo(a,b)
+{
+  Þf (a < b && a < 0) then {
+    return 1;
+
+  } else {
+
+    return 0;
+  }
+}
+]]>
+okay

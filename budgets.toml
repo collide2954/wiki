@@ -59,6 +59,14 @@ percentile = 100
 decisions = ["D34"]
 
 [[budget]]
+name = "editor_weight"
+what = "The weight of the edit screen before its fonts, compressed"
+value = 1500
+unit = "KB"
+percentile = 100
+decisions = ["D707"]
+
+[[budget]]
 name = "largest_contentful_paint"
 what = "Largest Contentful Paint on a phone of middle range on 4G"
 value = 1.5

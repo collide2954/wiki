@@ -1,0 +1,18 @@
+[foo]: /foo-url "foo"
+[b~~~~    ]
+
+[ref]:ruby startline=q<a hr]: /b-
+[ref]:ruby str-url
+ " bar"
+[baz]:l
+
+[*-url
+
+[foo],
+[bar],
+[
+
+[foo],
+[bar],
+[`ba2z]
+ ÿÿÿÿÿÿÿÿ¿ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ$%ÄŞÒÒ¿Ü{~
