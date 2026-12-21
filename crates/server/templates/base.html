@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} - wiki</title>
 <link rel="stylesheet" href="{{ crate::stylesheet() }}">
+{% if let Some(titles) = crate::editor::titles_script() %}<script type="module" src="{{ titles }}"></script>{% endif %}
 </head>
 <body>
 <header class="bar">

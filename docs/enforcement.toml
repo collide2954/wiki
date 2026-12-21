@@ -278,3 +278,7 @@ checks = ["just:e2e"]
 [decisions.D6]
 milestone = "M1"
 checks = ["just:e2e"]
+
+[decisions.D709]
+milestone = "M1"
+checks = ["just:web", "just:e2e"]

@@ -29,7 +29,16 @@ await build({
   plugins: [webLoro],
   legalComments: "external",
 });
+// D709: the small script of titles as you type, for every page.
+await build({
+  entryPoints: ["src/titles-main.ts"],
+  outfile: "dist/titles.js",
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2023",
+});
 copyFileSync("node_modules/loro-crdt/web/loro_wasm_bg.wasm", "dist/loro.wasm");
-for (const file of ["editor.js", "loro.wasm"]) {
+for (const file of ["editor.js", "loro.wasm", "titles.js"]) {
   writeFileSync(`dist/${file}.gz`, gzipSync(readFileSync(`dist/${file}`), { level: 9 }));
 }

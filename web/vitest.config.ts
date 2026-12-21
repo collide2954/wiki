@@ -7,9 +7,9 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      // main.ts and view.ts join the modules to the page and to CodeMirror.
+      // main.ts, view.ts and titles-main.ts join the modules to the page and to CodeMirror.
       // They need a browser, and the browser tests cover them.
-      exclude: ["src/**/*.test.ts", "src/main.ts", "src/view.ts"],
+      exclude: ["src/**/*.test.ts", "src/main.ts", "src/view.ts", "src/titles-main.ts"],
       thresholds: { lines: 95, functions: 95, branches: 95, statements: 95 },
     },
   },

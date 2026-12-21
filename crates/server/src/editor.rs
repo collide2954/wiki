@@ -12,6 +12,9 @@ pub struct Bundle {
     pub js_gz: &'static [u8],
     pub wasm: &'static [u8],
     pub wasm_gz: &'static [u8],
+    /// The script of titles as you type (D709).
+    pub titles: &'static [u8],
+    pub titles_gz: &'static [u8],
 }
 
 include!(concat!(env!("OUT_DIR"), "/bundle.rs"));
@@ -20,13 +23,15 @@ include!(concat!(env!("OUT_DIR"), "/bundle.rs"));
 pub struct Addresses {
     pub script: String,
     pub wasm: String,
+    pub titles: String,
 }
 
 fn addresses(bundle: &Bundle) -> Addresses {
-    let version = crate::fnv1a(&[bundle.js, bundle.wasm].concat());
+    let version = crate::fnv1a(&[bundle.js, bundle.wasm, bundle.titles].concat());
     Addresses {
         script: format!("/static/editor/{version:016x}/editor.js"),
         wasm: format!("/static/editor/{version:016x}/loro.wasm"),
+        titles: format!("/static/editor/{version:016x}/titles.js"),
     }
 }
 
@@ -35,6 +40,11 @@ static ADDRESSES: LazyLock<Option<Addresses>> = LazyLock::new(|| BUNDLE.as_ref()
 /// The addresses of the built bundle, or none if there is no bundle.
 pub fn built() -> Option<&'static Addresses> {
     ADDRESSES.as_ref()
+}
+
+/// The address of the script of titles as you type, for every page.
+pub fn titles_script() -> Option<&'static str> {
+    built().map(|a| a.titles.as_str())
 }
 
 /// The answer to `GET {path}` for a bundle, with the request headers.
@@ -47,6 +57,12 @@ pub fn serve(bundle: Option<&Bundle>, path: &str, headers: &HeaderMap) -> Respon
         ("text/javascript; charset=utf-8", bundle.js, bundle.js_gz)
     } else if path == at.wasm {
         ("application/wasm", bundle.wasm, bundle.wasm_gz)
+    } else if path == at.titles {
+        (
+            "text/javascript; charset=utf-8",
+            bundle.titles,
+            bundle.titles_gz,
+        )
     } else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -82,6 +98,8 @@ mod tests {
         js_gz: b"js-gz",
         wasm: b"wasm",
         wasm_gz: b"wasm-gz",
+        titles: b"titles",
+        titles_gz: b"titles-gz",
     };
 
     async fn body(r: axum::response::Response) -> Result<Vec<u8>, axum::Error> {
@@ -112,6 +130,8 @@ mod tests {
         assert_eq!(body(r).await?, b"wasm");
         let r = serve(Some(&TEST), &at.wasm, &gzip);
         assert_eq!(body(r).await?, b"wasm-gz");
+        let r = serve(Some(&TEST), &at.titles, &gzip);
+        assert_eq!(body(r).await?, b"titles-gz");
         Ok(())
     }
 

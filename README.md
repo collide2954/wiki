@@ -9,7 +9,8 @@ gives it, with wiki links, footnotes and tables. A link to a page that
 does not exist is red, and a link to another site has an arrow.
 Each page lists the pages that link to it.
 
-A search box is at the top of each page. A saved page is in the search
+A search box is at the top of each page, and it offers page titles as
+you type. A saved page is in the search
 results within a second. The index is in memory, and the server fills it
 from the database when it starts.
 
