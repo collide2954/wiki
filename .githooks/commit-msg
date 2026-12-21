@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
-# D11, D507, D515: check the commit message.
+# D11, D507, D515: the form of the commit message. D706: its prose.
 set -euo pipefail
-exec cargo run -q -p xtask -- check-commit "$1"
+cargo run -q -p xtask -- check-commit "$1"
+exec "$(git rev-parse --show-toplevel)/scripts/commit-prose.sh" "$1"

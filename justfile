@@ -7,6 +7,8 @@ verus_version := "0.2026.12.13.c2ee748"
 verus_sha256 := "89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865"
 verus_dir := env("HOME") / ".cache/wiki-tools/verus" / verus_version / "verus-x86-linux"
 vale_version := "3.31.0"
+# D706: commit messages after this tag pass Vale. Older ones are history.
+prose_since := "v2026.12.20.2"
 database_url := env("DATABASE_URL", "postgres://wiki:wiki@127.0.0.1:5432/wiki")
 pg_data := justfile_directory() / "target/pgdata"
 
@@ -17,7 +19,7 @@ default:
     @just --list
 
 # Every gate, in the order of cost. CI runs the same gates as jobs.
-ci: toolchain actions-pinned registry budgets holes npm-bans commit-msg fmt lint patterns test coverage deny vet web e2e prose proofs mutants fuzz
+ci: toolchain actions-pinned registry budgets holes npm-bans commit-msg commit-prose fmt lint patterns test coverage deny vet web e2e prose proofs mutants fuzz
 
 # The fast gates, for the pre-push hook.
 quick: toolchain actions-pinned registry budgets holes npm-bans fmt lint patterns test
@@ -59,6 +61,19 @@ commit-msg base="HEAD~1":
     for c in $(git rev-list --no-merges "$range"); do
         git log -1 --format=%B "$c" > "$msg"
         cargo run -q -p xtask -- check-commit "$msg" || { echo "in commit $c"; exit 1; }
+    done
+
+# D706: the prose of the commit messages from `base` to HEAD.
+commit-prose base="HEAD~1":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    msg=$(mktemp)
+    if ! git rev-parse -q --verify "{{base}}" >/dev/null; then range=HEAD; else range="{{base}}..HEAD"; fi
+    since=()
+    if git rev-parse -q --verify "{{prose_since}}^{commit}" >/dev/null; then since=("^{{prose_since}}"); fi
+    for c in $(git rev-list --no-merges "$range" "${since[@]}"); do
+        git log -1 --format=%B "$c" > "$msg"
+        scripts/commit-prose.sh "$msg" || { echo "in commit $c"; exit 1; }
     done
 
 fmt:

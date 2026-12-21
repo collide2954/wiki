@@ -162,3 +162,7 @@ checks = ["just:proofs", "test:text::utf16_offsets_match_the_standard_library"]
 [decisions.D659]
 milestone = "M1"
 checks = ["just:proofs"]
+
+[decisions.D706]
+milestone = "M1"
+checks = ["just:commit-prose"]

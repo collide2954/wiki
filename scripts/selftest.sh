@@ -75,6 +75,9 @@ expect_fail npm-bans npm-bans \
 expect_fail commit-msg "commit-msg HEAD~1" \
     "echo x >> README.md && git commit -qam 'added stuff' --no-verify" \
     "type\\(scope\\): summary"
+expect_fail commit-prose "commit-prose HEAD~1" \
+    "echo x >> README.md && git commit -qam 'fix: add the very important axum route' --no-verify" \
+    "Plain\\.(Filler|Spelling)"
 expect_fail fmt fmt \
     "printf 'pub fn planted( )->u8{1}\n' >> crates/render/src/lib.rs" \
     "Diff in"

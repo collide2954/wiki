@@ -155,6 +155,8 @@ jobs:
       PROSE_STYLE_TOKEN: ${{ secrets.PROSE_STYLE_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Get the rules
         if: env.PROSE_STYLE_TOKEN != ''
         run: |
@@ -177,6 +179,11 @@ jobs:
           tool: just@1.60.0
       - if: env.PROSE_STYLE_TOKEN != ''
         run: just prose
+      - name: Commit messages
+        if: env.PROSE_STYLE_TOKEN != ''
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: just commit-prose "$BASE"
 
   selftest:
     name: Each gate fails on a planted fault

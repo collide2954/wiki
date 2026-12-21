@@ -3525,3 +3525,8 @@ rule = "The CI job for prose runs Vale only when the secret `PROSE_STYLE_TOKEN` 
 id = "D705"
 subject = "Self-test schedule"
 rule = "The self-test of D647 runs each night and on request, because it takes more than 30 minutes."
+
+[[decision]]
+id = "D706"
+subject = "Prose of commit messages"
+rule = "Each commit message passes Vale with the Plain rules. The `commit-msg` hook checks it before the commit. The CI prose job checks each pushed commit. Messages before the tag `v2026.12.20.2` stay as they are."
