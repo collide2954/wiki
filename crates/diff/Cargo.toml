@@ -1,0 +1,21 @@
+[package]
+name = "wiki-diff"
+description = "The word diff of the wiki, with a proved edit script."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vstd.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+# D654: the proof of the edit script lives in this crate, in `verus!` blocks.
+[package.metadata.verus]
+verify = true

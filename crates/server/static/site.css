@@ -1,7 +1,8 @@
 /* The look of D14: a typographic reference work. Layout A of D576, the
    header of D577, the headings of D580 and the fact box of D581. No
-   gradients, shadows, icons or motion (D13). The fonts of D29 come in a
-   later step; until then each stack ends in faces that the system has. */
+   gradients, shadows, icons or motion (D13). The faces of D29 come from
+   the wiki itself (fonts.css); a script that they do not cover falls back
+   to the faces of the system. */
 
 :root {
   --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", "Liberation Serif", serif;
@@ -17,7 +18,7 @@
   --band: #f2efe9;
   --cell: #fafafa;
   --code: #f4f4f4;
-  --measure: 34em;
+  --measure: 31.5em;
   color-scheme: light dark;
 }
 
@@ -57,6 +58,7 @@ a {
   text-underline-offset: 3px;
 }
 a:hover { color: var(--accent); }
+strong, b, th { font-weight: 600; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -209,4 +211,47 @@ button {
   aside { margin-top: 24px; }
   .bar { padding: 12px 20px; }
   article > h1 { font-size: 34px; }
+}
+
+/* D610, D403: the history and the diff. */
+svg.chart { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 0 20px; }
+svg.chart .axis { stroke: var(--rule); stroke-width: 1; }
+svg.chart .series { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
+svg.chart .mark { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+svg.chart .tick { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
+form.history table { border-collapse: collapse; font-size: 15px; width: 100%; }
+form.history caption { text-align: left; color: var(--muted); padding-bottom: 8px; }
+form.history th, form.history td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+form.history thead th { border-bottom-color: var(--text); font-weight: 600; }
+.grew { color: #1d6b38; }
+.shrank { color: var(--red); }
+.same { color: var(--muted); }
+@media (prefers-color-scheme: dark) { .grew { color: #7fcf97; } }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+pre.diff {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code);
+  padding: 14px 16px;
+}
+del { background: #f6dede; color: #7a1414; text-decoration: line-through; }
+ins { background: #dcefe2; color: #14532d; text-decoration: underline; }
+@media (prefers-color-scheme: dark) {
+  del { background: #4a2020; color: #ffc9c9; }
+  ins { background: #1f3d2a; color: #c4f1d1; }
+}
+.fold { display: block; color: var(--muted); font-style: italic; border-block: 1px dashed var(--rule); margin: 4px 0; }
+.diff-from { font-size: 15px; }
+input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--frame);
+  border-radius: 4px;
 }

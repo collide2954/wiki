@@ -32,10 +32,17 @@ are in the `justfile`.
 | `wiki-markdown` | `is_hex_byte` | The result is true for an ASCII hex digit. | No |
 | `wiki-markdown` | `is_alnum_byte` | The result is true for an ASCII letter or digit. | No |
 | `wiki-markdown` | `step` | The result is after the given offset and at or before the length. It is the next offset that the parser gives, when that offset is after the given one and in bounds. | No |
+| `wiki-diff` | `push_step` | The steps fit both texts before and after the call. The step moves the end of the steps by one token in the old text, the new text or both. A kept step needs equal tokens at the two ends. | No |
+| `wiki-diff` | `edit_script` | The steps are an edit script of the two texts. Each kept step joins equal tokens. The steps cover each token of the two texts once, in order, and end at the end of both. Matches that do not fit are ignored. | No |
 
 The specifications of `wiki-text` count from the start of the text. The
 functions take any bytes. The `Text` type gives them valid UTF-8 only, and `proptest` tests
 and a fuzz target compare each result with the Rust standard library.
+
+The proof of `wiki-diff` covers the script that the diff gives. The choice
+of matches has no proof. `proptest` tests check that the kept and removed
+parts give back the old text. They also check that the kept and added
+parts give back the new text.
 
 The scans of `wiki-markdown` are the loops of the parser that move forward
 through a line. The parser takes each step of its inline loop through

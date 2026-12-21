@@ -11,6 +11,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+wiki-diff.workspace = true
 wiki-markdown.workspace = true
 
 [dev-dependencies]

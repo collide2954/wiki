@@ -1,0 +1,6 @@
+# cargo-mutants settings (D163).
+
+# A matcher that returns the same run whatever the region never makes the
+# regions smaller, so these mutants of `best_run` loop for ever. They time
+# out by construction, and a timeout fails the gate.
+exclude_re = ["replace best_run -> Option<\\(usize, usize, usize\\)> with Some"]

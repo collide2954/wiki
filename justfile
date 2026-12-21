@@ -7,6 +7,10 @@ verus_version := "0.2026.12.13.c2ee748"
 verus_sha256 := "89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865"
 verus_dir := env("HOME") / ".cache/wiki-tools/verus" / verus_version / "verus-x86-linux"
 vale_version := "3.31.0"
+# D29: the open fonts, pinned by version and SHA-256 of each package.
+fonts_version := "5.3.2"
+fonts_sha256 := "source-serif-4:78a93c15ee0ba92457f5364e04cc5caa2428d258268337135af0b1f6116c7e39 source-sans-3:099695dd1c15b84df121fc4ee650558c6b0b7bb41889a5ad8181143ab381850c source-code-pro:0aa077a9fb1a7d361c1ff7b8269c9023c43b65bfa6a40a34f98a594cffa10be4"
+
 # D706: commit messages after this tag pass Vale. Older ones are history.
 prose_since := "v2026.12.20.2"
 # D120: the data of the parser tables, pinned by SHA-256.
@@ -114,6 +118,7 @@ mutants base="HEAD":
     #!/usr/bin/env bash
     set -euo pipefail
     cargo mutants --package wiki-text --no-shuffle -- --locked
+    cargo mutants --package wiki-diff --test-package wiki-diff,wiki-render --no-shuffle -- --locked
     parser=(cargo mutants --package wiki-markdown --test-package wiki-markdown,wiki-render --no-shuffle)
     if [ "{{base}}" = "all" ] || ! git rev-parse -q --verify "{{base}}^{commit}" >/dev/null; then
         "${parser[@]}" -j 4 -- --locked
@@ -173,6 +178,25 @@ verus-install:
     chmod +x "{{verus_dir}}"/{verus,rust_verify,z3,cargo-verus}
 
 # D120: regenerate the Unicode and entity tables of the parser.
+# D29: gets the font packages, checks them, and writes the font files,
+# their licenses, static/fonts.css and src/fonts.rs of the server. The
+# output is committed, so a build needs no network.
+fonts:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    for pair in {{fonts_sha256}}; do
+        name=${pair%%:*}
+        sum=${pair#*:}
+        curl -sSfL "https://registry.npmjs.org/@fontsource/$name/-/$name-{{fonts_version}}.tgz" -o "$tmp/$name.tgz"
+        echo "$sum  $tmp/$name.tgz" | sha256sum -c --quiet
+        mkdir "$tmp/$name"
+        tar -xzf "$tmp/$name.tgz" -C "$tmp/$name"
+    done
+    rm -rf crates/server/static/fonts
+    cargo run -q -p xtask -- gen-fonts "$tmp" crates/server {{fonts_version}}
+
 tables:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -191,7 +215,7 @@ proofs: verus-install
     #!/usr/bin/env bash
     set -euo pipefail
     export PATH="{{verus_dir}}:$PATH"
-    for crate in crates/text crates/markdown; do
+    for crate in crates/text crates/markdown crates/diff; do
         (cd "$crate" && timeout 1800 cargo verus verify)
     done
 

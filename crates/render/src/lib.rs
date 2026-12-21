@@ -3,9 +3,13 @@
 //! The text is Markdown with the wiki extensions. The parser of D120 reads
 //! it, and the module `markdown` writes the HTML.
 
+mod chart;
+mod diff;
 mod facts;
 mod markdown;
 
+pub use chart::{Point, history_chart, size_text};
+pub use diff::diff_html;
 pub use facts::FactBox;
 pub use markdown::{Parts, Render, Section, to_html, to_parts};
 use wiki_markdown::Options;

@@ -8,6 +8,7 @@
 
 mod budgets;
 mod commit;
+mod fonts;
 mod holes;
 mod npm_bans;
 mod registry;
@@ -33,6 +34,10 @@ fn main() -> ExitCode {
                 tables::generate(Path::new(u), Path::new(e), h, Path::new(o))
             }
             _ => Err(vec!["give UnicodeData.txt, entities.json, a header and the output file".to_owned()]),
+        },
+        Some("gen-fonts") => match (args.get(1), args.get(2), args.get(3)) {
+            (Some(p), Some(s), Some(v)) => fonts::generate(Path::new(p), Path::new(s), v),
+            _ => Err(vec!["give the package folder, the server crate and the version".to_owned()]),
         },
         Some("check-commit") => match args.get(1) {
             Some(file) => commit::check(&root, Path::new(file)),

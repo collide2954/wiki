@@ -9,8 +9,16 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+wiki-diff = { path = "../crates/diff" }
 wiki-render = { path = "../crates/render" }
 wiki-text = { path = "../crates/text" }
+
+[[bin]]
+name = "diff"
+path = "fuzz_targets/diff.rs"
+test = false
+doc = false
+bench = false
 
 # Not part of the main workspace, because cargo-fuzz needs nightly Rust.
 [workspace]

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Changes to {{ title }}{% endblock %}
+{% block article %}
+<h1>Changes to {{ title }}</h1>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history">History</a></nav>
+<p class="diff-from">From the revision of {{ old_saved }} (<code>{{ old }}</code>) to the revision of {{ new_saved }} (<code>{{ new }}</code>). Removed text is <del>struck through</del>, and added text is <ins>underlined</ins>.</p>
+{{ diff|safe }}
+{% endblock %}

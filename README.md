@@ -8,10 +8,15 @@ The text of a page is Markdown, as the CommonMark specification 0.31.2
 gives it, with wiki links, footnotes and tables. A link to a page that
 does not exist is red, and a link to another site has an arrow.
 
+Each save makes a new revision with a short summary. A revision never
+changes after it is saved. The history of a page shows a chart of its size
+through time and a list of its revisions. Two revisions compare as a diff
+of words.
+
 A page has three columns. The contents are on the left, the text is in
 the middle, and the notes are on the right. On a narrow screen they follow each
-other in one column. The page uses the fonts of the system until the
-project serves its own fonts.
+other in one column. The wiki serves its own open fonts, so a page looks
+the same on each computer.
 
 ## Parts
 
@@ -19,6 +24,7 @@ project serves its own fonts.
 |:--|:--|
 | `crates/text` | The text model, with proofs by Verus |
 | `crates/markdown` | The Markdown parser, with proofs by Verus of its scans |
+| `crates/diff` | The word diff, with a proof by Verus of its edit script |
 | `crates/render` | HTML output |
 | `crates/store` | Pages and revisions in PostgreSQL |
 | `crates/sync` | Live sessions, in which writers edit a page together |

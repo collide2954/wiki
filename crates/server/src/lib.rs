@@ -6,7 +6,7 @@
 
 use askama::Template;
 use axum::Router;
-use axum::extract::{Form, Path, State};
+use axum::extract::{Form, Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
@@ -16,8 +16,13 @@ use std::sync::LazyLock;
 use wiki_render::Section;
 use wiki_store::{Store, StoreError, Title};
 
-/// The stylesheet of each page.
-const CSS: &str = include_str!("../static/site.css");
+mod fonts;
+
+/// The stylesheet of each page: the font faces of D29, then the rules.
+const CSS: &str = concat!(
+    include_str!("../static/fonts.css"),
+    include_str!("../static/site.css")
+);
 
 /// The address of the stylesheet. Its name holds a hash of its content, so
 /// a browser can keep it for a year and still gets each new version.
@@ -133,8 +138,11 @@ pub fn app(store: Store) -> Router {
         )
         .route("/health", get(|| async { "ok" }))
         .route("/static/{file}", get(asset))
+        .route("/static/fonts/{version}/{file}", get(font))
         .route("/wiki/{title}", get(read).post(save))
         .route("/wiki/{title}/edit", get(edit))
+        .route("/wiki/{title}/history", get(history))
+        .route("/wiki/{title}/diff", get(diff))
         .with_state(store)
 }
 
@@ -146,8 +154,41 @@ struct PageView<'a> {
     body: &'a str,
     notes: &'a str,
     contents: &'a [Section],
-    revision: i64,
     saved: &'a str,
+}
+
+/// One row of the history list.
+struct HistoryRow {
+    id: String,
+    saved: String,
+    size: String,
+    change: String,
+    /// `grew`, `shrank` or `same`, for the color of the change.
+    class: &'static str,
+    summary: String,
+    /// The revision before this one, for the link to the diff.
+    previous: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "history.html")]
+struct HistoryView<'a> {
+    title: &'a str,
+    path: &'a str,
+    chart: &'a str,
+    rows: &'a [HistoryRow],
+}
+
+#[derive(Template)]
+#[template(path = "diff.html")]
+struct DiffView<'a> {
+    title: &'a str,
+    path: &'a str,
+    old: &'a str,
+    new: &'a str,
+    old_saved: &'a str,
+    new_saved: &'a str,
+    diff: &'a str,
 }
 
 #[derive(Template)]
@@ -175,6 +216,7 @@ struct ErrorView<'a> {
 /// A failed request, shown as a plain page that says what to do.
 enum PageError {
     BadTitle(String),
+    NoRevision,
     Store(StoreError),
 }
 
@@ -192,6 +234,13 @@ impl IntoResponse for PageError {
                 &ErrorView {
                     heading: "Bad title",
                     message: &format!("This title cannot be used: {problem}."),
+                },
+            ),
+            Self::NoRevision => html(
+                StatusCode::NOT_FOUND,
+                &ErrorView {
+                    heading: "No such revision",
+                    message: "This page has no revision with that identifier. Open the history of the page to choose one.",
                 },
             ),
             Self::Store(e) => {
@@ -246,7 +295,6 @@ async fn read(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
                     body: rendered.body.as_str(),
                     notes: rendered.notes.as_str(),
                     contents: rendered.contents(),
-                    revision: page.revision,
                     saved: &page.saved,
                 },
             )
@@ -295,9 +343,121 @@ async fn asset(Path(file): Path<String>) -> Response {
     }
 }
 
+/// Serves a font file (D29). The address holds the version of the fonts,
+/// so a browser can keep a file for a year.
+async fn font(Path((version, file)): Path<(String, String)>) -> Response {
+    match fonts::FILES.iter().find(|(name, _)| *name == file) {
+        Some((_, bytes)) if version == fonts::VERSION => (
+            [
+                (header::CONTENT_TYPE, "font/woff2"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            *bytes,
+        )
+            .into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 #[derive(Deserialize)]
 struct SaveForm {
     body: String,
+    #[serde(default)]
+    summary: String,
+}
+
+async fn history(
+    State(store): State<Store>,
+    Path(raw): Path<String>,
+) -> Result<Response, PageError> {
+    let title = title(&raw)?;
+    let path = title.to_path();
+    let revisions = store.history(&title).await?;
+    let rows: Vec<HistoryRow> = revisions
+        .iter()
+        .enumerate()
+        .map(|(k, r)| {
+            let before = revisions.get(k + 1);
+            let delta = i64::from(r.size) - before.map_or(0, |b| i64::from(b.size));
+            HistoryRow {
+                id: r.id.clone(),
+                saved: r.saved.clone(),
+                size: wiki_render::size_text(i64::from(r.size)),
+                change: if delta > 0 {
+                    format!("+{delta}")
+                } else {
+                    delta.to_string()
+                },
+                class: match delta.signum() {
+                    1 => "grew",
+                    -1 => "shrank",
+                    _ => "same",
+                },
+                summary: r.summary.clone(),
+                previous: before.map(|b| b.id.clone()),
+            }
+        })
+        .collect();
+    let points: Vec<wiki_render::Point> = revisions
+        .iter()
+        .rev()
+        .zip(rows.iter().rev())
+        .map(|(r, row)| wiki_render::Point {
+            time: r.time,
+            size: i64::from(r.size),
+            label: format!("{}: {} bytes, {}", row.saved, row.change, row.summary),
+        })
+        .collect();
+    let first = revisions.last().map_or("", |r| r.saved.as_str());
+    let last = revisions.first().map_or("", |r| r.saved.as_str());
+    let chart = wiki_render::history_chart(&points, first, last);
+    Ok(html(
+        if rows.is_empty() {
+            StatusCode::NOT_FOUND
+        } else {
+            StatusCode::OK
+        },
+        &HistoryView {
+            title: title.as_str(),
+            path: &path,
+            chart: chart.as_ref().map_or("", wiki_render::Html::as_str),
+            rows: &rows,
+        },
+    ))
+}
+
+#[derive(Deserialize)]
+struct DiffQuery {
+    old: String,
+    new: String,
+}
+
+async fn diff(
+    State(store): State<Store>,
+    Path(raw): Path<String>,
+    Query(query): Query<DiffQuery>,
+) -> Result<Response, PageError> {
+    let title = title(&raw)?;
+    let path = title.to_path();
+    let (Some(old), Some(new)) = (
+        store.revision(&title, &query.old).await?,
+        store.revision(&title, &query.new).await?,
+    ) else {
+        return Err(PageError::NoRevision);
+    };
+    let diff = wiki_render::diff_html(&old.body, &new.body);
+    Ok(html(
+        StatusCode::OK,
+        &DiffView {
+            title: title.as_str(),
+            path: &path,
+            old: &old.revision,
+            new: &new.revision,
+            old_saved: &old.saved,
+            new_saved: &new.saved,
+            diff: diff.as_str(),
+        },
+    ))
 }
 
 async fn save(
@@ -307,7 +467,7 @@ async fn save(
 ) -> Result<Response, PageError> {
     let title = title(&raw)?;
     let body = form.body.replace("\r\n", "\n");
-    store.save(&title, &body).await?;
+    store.save(&title, &body, &form.summary).await?;
     Ok(Redirect::to(&format!("/wiki/{}", title.to_path())).into_response())
 }
 
@@ -369,7 +529,7 @@ mod tests {
             body.contains("<p>One &lt;b&gt;.</p>\n<p>Two.</p>"),
             "{body}"
         );
-        assert!(body.contains("Revision 1, saved on 2"), "{body}");
+        assert!(body.contains("Saved on 2"), "{body}");
         assert!(body.contains("CC BY-SA 4.0"), "{body}");
         assert!(!body.contains("class=\"contents\""), "{body}");
         assert!(!body.contains("<aside"), "{body}");
@@ -397,6 +557,43 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../store/migrations")]
+    async fn the_history_lists_revisions_and_shows_a_diff(pool: PgPool) -> TestResult {
+        send(
+            &pool,
+            post("/wiki/Page", "body=The+short+allele.&summary=First")?,
+        )
+        .await?;
+        send(
+            &pool,
+            post("/wiki/Page", "body=The+long+allele.&summary=Second+%3Cb%3E")?,
+        )
+        .await?;
+        let (status, _, body) = send(&pool, get("/wiki/Page/history")?).await?;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("<svg class=\"chart\""), "{body}");
+        assert!(body.contains("<td>Second &#60;b&#62;</td>"), "{body}");
+        assert!(body.contains("<td class=\"grew\">+17</td>"), "{body}");
+        assert!(body.contains("<td class=\"shrank\">-1</td>"), "{body}");
+        let link = body
+            .split("href=\"")
+            .find(|s| s.starts_with("/wiki/Page/diff?"))
+            .and_then(|s| s.split('"').next())
+            .map_or_else(String::new, |s| s.replace("&amp;", "&"));
+        let (status, _, diff) = send(&pool, get(&link)?).await?;
+        assert_eq!(status, StatusCode::OK, "{link}");
+        assert!(
+            diff.contains("The <del>short</del><ins>long</ins> allele."),
+            "{diff}"
+        );
+        let (status, _, _) = send(&pool, get("/wiki/Page/diff?old=x&new=y")?).await?;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _, body) = send(&pool, get("/wiki/Nothing/history")?).await?;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body.contains("This page has no revisions"), "{body}");
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
     async fn the_stylesheet_has_a_versioned_name(pool: PgPool) -> TestResult {
         let (_, _, page) = send(&pool, get("/wiki/Any")?).await?;
         assert!(page.contains(&format!(
@@ -418,6 +615,34 @@ mod tests {
         assert_eq!(bytes, super::CSS.as_bytes());
         for wrong in ["/static/site.css", "/static/site-0000000000000000.css"] {
             let (status, _, _) = send(&pool, get(wrong)?).await?;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{wrong}");
+        }
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
+    async fn the_fonts_are_served_from_the_wiki(pool: PgPool) -> TestResult {
+        let (name, bytes) = super::fonts::FILES[0];
+        let address = format!("/static/fonts/{}/{name}", super::fonts::VERSION);
+        assert!(super::CSS.contains(&format!("url({address})")));
+        let response = app(Store::from_pool(pool.clone()))
+            .oneshot(get(&address)?)
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            Some("font/woff2")
+        );
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await?;
+        assert_eq!(body, bytes);
+        for wrong in [
+            format!("/static/fonts/0.0.0/{name}"),
+            format!("/static/fonts/{}/none.woff2", super::fonts::VERSION),
+        ] {
+            let (status, _, _) = send(&pool, get(&wrong)?).await?;
             assert_eq!(status, StatusCode::NOT_FOUND, "{wrong}");
         }
         Ok(())

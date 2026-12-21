@@ -198,3 +198,31 @@ checks = ["test:server::a_long_page_has_contents_and_notes", "just:e2e"]
 [decisions.D581]
 milestone = "M1"
 checks = ["test:render::a_fact_box_is_a_table_with_a_caption"]
+
+[decisions.D29]
+milestone = "M1"
+checks = ["test:server::the_fonts_are_served_from_the_wiki", "just:e2e"]
+
+[decisions.D70]
+milestone = "M1"
+checks = ["test:server::the_history_lists_revisions_and_shows_a_diff", "just:e2e"]
+
+[decisions.D385]
+milestone = "M1"
+checks = ["test:store::revisions_are_partitioned_by_wiki_and_time", "test:store::revisions_cannot_change"]
+
+[decisions.D386]
+milestone = "M1"
+checks = ["test:store::a_text_is_stored_compressed"]
+
+[decisions.D387]
+milestone = "M1"
+checks = ["test:store::known_identifiers"]
+
+[decisions.D403]
+milestone = "M1"
+checks = ["test:diff::a_changed_word_shows_as_removed_and_added", "test:diff::a_diff_rebuilds_both_texts", "just:proofs", "just:fuzz", "just:e2e"]
+
+[decisions.D610]
+milestone = "M1"
+checks = ["test:render::the_chart_steps_and_marks_the_largest_changes", "test:server::the_history_lists_revisions_and_shows_a_diff", "just:e2e"]

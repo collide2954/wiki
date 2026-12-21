@@ -221,31 +221,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "wiki-diff"
+version = "2026.12.21"
+dependencies = [
+ "vstd",
+]
+
+[[package]]
 name = "wiki-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "wiki-diff",
  "wiki-render",
  "wiki-text",
 ]
 
 [[package]]
 name = "wiki-markdown"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "vstd",
 ]
 
 [[package]]
 name = "wiki-render"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
+ "wiki-diff",
  "wiki-markdown",
 ]
 
 [[package]]
 name = "wiki-text"
-version = "2026.12.20"
+version = "2026.12.21"
 dependencies = [
  "vstd",
 ]

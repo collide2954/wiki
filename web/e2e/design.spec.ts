@@ -125,14 +125,28 @@ test(
     const origin = new URL(baseURL ?? "").origin;
     const urls: string[] = [];
     let bytes = 0;
+    let fonts = 0;
     page.on("request", (r) => urls.push(r.url()));
     page.on("response", async (r) => {
-      bytes += (await r.body().catch(() => Buffer.alloc(0))).length;
+      const size = (await r.body().catch(() => Buffer.alloc(0))).length;
+      // The budget of D34 is the weight before fonts.
+      if (r.headers()["content-type"] === "font/woff2") fonts += size;
+      else bytes += size;
     });
     await page.goto(path, { waitUntil: "networkidle" });
     await page.goto(`${path}/edit`, { waitUntil: "networkidle" });
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(new URL(url).origin, url).toBe(origin);
     expect(bytes / 1024).toBeLessThanOrEqual(budget("page_weight"));
+    info.annotations.push({ type: "font bytes", description: String(fonts) });
   },
 );
+
+test("the page uses the fonts of the wiki", { tag: ["@D29"] }, async ({ page }, info) => {
+  await samplePage(page, info.project.name);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family);
+  });
+  expect(new Set(loaded)).toEqual(new Set(["Source Serif 4", "Source Sans 3"]));
+});

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}History of {{ title }}{% endblock %}
+{% block article %}
+<h1>History of {{ title }}</h1>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history" aria-current="page">History</a></nav>
+{% if rows.is_empty() %}
+<div class="text">
+<p>This page has no revisions. <a href="/wiki/{{ path }}/edit">Create the page</a>.</p>
+</div>
+{% else %}
+{{ chart|safe }}
+<form class="history" method="get" action="/wiki/{{ path }}/diff">
+<table>
+<caption>Revisions, the newest first. Choose two to compare.</caption>
+<thead><tr><th scope="col">Old</th><th scope="col">New</th><th scope="col">Saved (UTC)</th><th scope="col">Size</th><th scope="col">Change</th><th scope="col">Summary</th><th scope="col"><span class="hidden">Diff</span></th></tr></thead>
+<tbody>
+{% for r in rows %}<tr>
+<td><input type="radio" name="old" value="{{ r.id }}" aria-label="Old: {{ r.saved }}"{% if loop.index == 2 %} checked{% endif %}></td>
+<td><input type="radio" name="new" value="{{ r.id }}" aria-label="New: {{ r.saved }}"{% if loop.first %} checked{% endif %}></td>
+<td>{{ r.saved }}</td>
+<td>{{ r.size }}</td>
+<td class="{{ r.class }}">{{ r.change }}</td>
+<td>{{ r.summary }}</td>
+<td>{% if let Some(previous) = r.previous %}<a href="/wiki/{{ path }}/diff?old={{ previous }}&amp;new={{ r.id }}">Diff with the revision before</a>{% endif %}</td>
+</tr>
+{% endfor %}</tbody>
+</table>
+{% if rows.len() > 1 %}<p><button type="submit">Compare</button></p>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

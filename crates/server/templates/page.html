@@ -12,11 +12,11 @@
 {% endif %}{% endblock %}
 {% block article %}
 <h1>{{ title }}</h1>
-<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}" aria-current="page">Read</a><a href="/wiki/{{ path }}/edit">Edit</a></nav>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}" aria-current="page">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history">History</a></nav>
 <div class="text">
 {{ body|safe }}
 </div>
-<footer>Revision {{ revision }}, saved on {{ saved }}. The text is under the license CC BY-SA 4.0.</footer>
+<footer>Saved on {{ saved }}. The text is under the license CC BY-SA 4.0.</footer>
 {% endblock %}
 {% block aside %}{% if !notes.is_empty() %}
 <aside aria-label="Notes">
