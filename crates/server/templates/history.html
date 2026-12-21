@@ -2,7 +2,7 @@
 {% block title %}History of {{ title }}{% endblock %}
 {% block article %}
 <h1>History of {{ title }}</h1>
-<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history" aria-current="page">History</a></nav>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history" aria-current="page">History</a><a href="/wiki/{{ path }}/links">Links here</a></nav>
 {% if rows.is_empty() %}
 <div class="text">
 <p>This page has no revisions. <a href="/wiki/{{ path }}/edit">Create the page</a>.</p>

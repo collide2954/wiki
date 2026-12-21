@@ -2,7 +2,7 @@
 {% block title %}Edit {{ title }}{% endblock %}
 {% block article %}
 <h1>Edit {{ title }}</h1>
-<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit" aria-current="page">Edit</a><a href="/wiki/{{ path }}/history">History</a></nav>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit" aria-current="page">Edit</a><a href="/wiki/{{ path }}/history">History</a><a href="/wiki/{{ path }}/links">Links here</a></nav>
 <form method="post" action="/wiki/{{ path }}">
 <label for="body">Text</label>
 <textarea id="body" name="body">{{ body }}</textarea>

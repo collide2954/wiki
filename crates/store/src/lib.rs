@@ -122,7 +122,9 @@ impl Store {
     }
 
     /// Saves a new revision of the page `title` with a summary, and
-    /// returns its public identifier.
+    /// returns its public identifier. `links` are the targets of the wiki
+    /// links in the text. They replace the links of the page (D24). A
+    /// target that is not a valid title is left out.
     ///
     /// # Errors
     ///
@@ -132,8 +134,17 @@ impl Store {
         title: &Title,
         body: &str,
         summary: &str,
+        links: &[String],
     ) -> Result<String, StoreError> {
         let size = i32::try_from(body.len()).map_err(|e| StoreError::Text(e.to_string()))?;
+        let mut targets: Vec<String> = links
+            .iter()
+            .filter_map(|l| Title::parse(l).ok())
+            .map(|t| t.as_str().to_owned())
+            .collect();
+        targets.sort_unstable();
+        targets.dedup();
+        let mut tx = self.pool.begin().await?;
         let public: String = sqlx::query_scalar(
             "insert into revisions (wiki, title, body, size, summary) \
              values ($1, $2, $3, $4, $5) returning public_id::text",
@@ -143,9 +154,39 @@ impl Store {
         .bind(compress(body)?)
         .bind(size)
         .bind(summary.trim())
-        .fetch_one(&self.pool)
+        .fetch_one(&mut *tx)
         .await?;
+        sqlx::query("delete from links where wiki = $1 and source = $2")
+            .bind(WIKI)
+            .bind(title.as_str())
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "insert into links (wiki, source, target) \
+             select $1, $2, unnest($3::text[])",
+        )
+        .bind(WIKI)
+        .bind(title.as_str())
+        .bind(&targets)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
         id::encode(&public).ok_or(StoreError::Text(public))
+    }
+
+    /// The titles of the pages that link to `title`, in order of title.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database fails.
+    pub async fn links_to(&self, title: &Title) -> Result<Vec<String>, StoreError> {
+        Ok(sqlx::query_scalar(
+            "select source from links where wiki = $1 and target = $2 order by source",
+        )
+        .bind(WIKI)
+        .bind(title.as_str())
+        .fetch_all(&self.pool)
+        .await?)
     }
 
     /// Loads the latest revision of the page `title`, or `None` when the page
@@ -269,7 +310,7 @@ mod tests {
     async fn a_saved_page_loads(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool);
         let t = title("Serotonin transporter");
-        let id = store.save(&t, "First.", "").await?;
+        let id = store.save(&t, "First.", "", &[]).await?;
         let page = store.load(&t).await?;
         let today: String =
             sqlx::query_scalar("select to_char(now() at time zone 'UTC', 'YYYY-MM-DD')")
@@ -286,8 +327,8 @@ mod tests {
     async fn the_latest_revision_wins(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool);
         let t = title("Page");
-        store.save(&t, "One.", "").await?;
-        let second = store.save(&t, "Two.", "").await?;
+        store.save(&t, "One.", "", &[]).await?;
+        let second = store.save(&t, "Two.", "", &[]).await?;
         let page = store.load(&t).await?;
         assert_eq!(
             page.map(|p| (p.body, p.revision)),
@@ -299,7 +340,7 @@ mod tests {
     #[sqlx::test(migrations = "./migrations")]
     async fn missing_targets_are_those_with_no_page(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool);
-        store.save(&title("Here"), "x", "").await?;
+        store.save(&title("Here"), "x", "", &[]).await?;
         let targets = ["Here", "Not here", "Bad/title"].map(str::to_owned);
         assert_eq!(store.missing(&targets).await?, ["Not here", "Bad/title"]);
         assert_eq!(
@@ -314,9 +355,9 @@ mod tests {
     async fn the_history_lists_each_revision(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool);
         let t = title("Page");
-        let first = store.save(&t, "One.", "  First text  ").await?;
-        let second = store.save(&t, "One. Two!", "").await?;
-        store.save(&title("Other"), "x", "").await?;
+        let first = store.save(&t, "One.", "  First text  ", &[]).await?;
+        let second = store.save(&t, "One. Two!", "", &[]).await?;
+        store.save(&title("Other"), "x", "", &[]).await?;
         let history = store.history(&t).await?;
         let rows: Vec<(&str, i32, &str)> = history
             .iter()
@@ -343,7 +384,7 @@ mod tests {
     async fn a_text_is_stored_compressed(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool.clone());
         let text = "The same sentence again. ".repeat(400);
-        store.save(&title("Long"), &text, "").await?;
+        store.save(&title("Long"), &text, "", &[]).await?;
         let stored: i32 = sqlx::query_scalar("select length(body) from revisions")
             .fetch_one(&pool)
             .await?;
@@ -391,7 +432,7 @@ mod tests {
             ]
         );
         let store = Store::from_pool(pool.clone());
-        store.save(&title("Page"), "text", "").await?;
+        store.save(&title("Page"), "text", "", &[]).await?;
         let (table,): (String,) = sqlx::query_as("select tableoid::regclass::text from revisions")
             .fetch_one(&pool)
             .await?;
@@ -400,9 +441,31 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "./migrations")]
+    async fn a_save_replaces_the_links_of_its_page(pool: PgPool) -> Result<(), super::StoreError> {
+        let store = Store::from_pool(pool);
+        let links = |l: &[&str]| l.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        store
+            .save(
+                &title("A"),
+                "",
+                "",
+                &links(&["Target", " Target ", "", "Other"]),
+            )
+            .await?;
+        store.save(&title("B"), "", "", &links(&["Target"])).await?;
+        assert_eq!(store.links_to(&title("Target")).await?, ["A", "B"]);
+        assert_eq!(store.links_to(&title("Other")).await?, ["A"]);
+        store.save(&title("A"), "", "", &links(&["Other"])).await?;
+        assert_eq!(store.links_to(&title("Target")).await?, ["B"]);
+        assert_eq!(store.links_to(&title("Other")).await?, ["A"]);
+        assert_eq!(store.links_to(&title("None")).await?, Vec::<String>::new());
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
     async fn revisions_cannot_change(pool: PgPool) -> Result<(), super::StoreError> {
         let store = Store::from_pool(pool.clone());
-        store.save(&title("Page"), "One.", "").await?;
+        store.save(&title("Page"), "One.", "", &[]).await?;
         for statement in [
             "update revisions set summary = 'x'",
             "delete from revisions",

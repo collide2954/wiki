@@ -146,7 +146,10 @@ test("the page uses the fonts of the wiki", { tag: ["@D29"] }, async ({ page }, 
   await samplePage(page, info.project.name);
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
-    return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family);
+    // Firefox and WebKit keep the quotes of the family name.
+    return [...document.fonts]
+      .filter((f) => f.status === "loaded")
+      .map((f) => f.family.replaceAll('"', ""));
   });
   expect(new Set(loaded)).toEqual(new Set(["Source Serif 4", "Source Sans 3"]));
 });

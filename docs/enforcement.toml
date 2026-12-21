@@ -226,3 +226,7 @@ checks = ["test:diff::a_changed_word_shows_as_removed_and_added", "test:diff::a_
 [decisions.D610]
 milestone = "M1"
 checks = ["test:render::the_chart_steps_and_marks_the_largest_changes", "test:server::the_history_lists_revisions_and_shows_a_diff", "just:e2e"]
+
+[decisions.D24]
+milestone = "M1"
+checks = ["test:store::a_save_replaces_the_links_of_its_page", "test:server::a_page_lists_the_pages_that_link_to_it", "just:e2e"]

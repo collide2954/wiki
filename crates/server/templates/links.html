@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Links to {{ title }}{% endblock %}
+{% block article %}
+<h1>Links to {{ title }}</h1>
+<nav class="tools" aria-label="Page tools"><a href="/wiki/{{ path }}">Read</a><a href="/wiki/{{ path }}/edit">Edit</a><a href="/wiki/{{ path }}/history">History</a><a href="/wiki/{{ path }}/links" aria-current="page">Links here</a></nav>
+<div class="text">
+{% if sources.is_empty() %}
+<p>No page links to this page.</p>
+{% else %}
+<p>These pages link to this page:</p>
+<ul class="links-here">
+{% for s in sources %}<li><a href="/wiki/{{ s.path }}">{{ s.title }}</a></li>
+{% endfor %}</ul>
+{% endif %}
+</div>
+{% endblock %}

@@ -143,6 +143,7 @@ pub fn app(store: Store) -> Router {
         .route("/wiki/{title}/edit", get(edit))
         .route("/wiki/{title}/history", get(history))
         .route("/wiki/{title}/diff", get(diff))
+        .route("/wiki/{title}/links", get(links_here))
         .with_state(store)
 }
 
@@ -426,6 +427,47 @@ async fn history(
     ))
 }
 
+/// A page title with its address.
+struct Linked {
+    title: String,
+    path: String,
+}
+
+#[derive(Template)]
+#[template(path = "links.html")]
+struct LinksView<'a> {
+    title: &'a str,
+    path: &'a str,
+    sources: &'a [Linked],
+}
+
+/// The pages that link to a page (D24).
+async fn links_here(
+    State(store): State<Store>,
+    Path(raw): Path<String>,
+) -> Result<Response, PageError> {
+    let title = title(&raw)?;
+    let path = title.to_path();
+    let sources: Vec<Linked> = store
+        .links_to(&title)
+        .await?
+        .into_iter()
+        .filter_map(|s| Title::parse(&s).ok())
+        .map(|t| Linked {
+            path: t.to_path(),
+            title: t.as_str().to_owned(),
+        })
+        .collect();
+    Ok(html(
+        StatusCode::OK,
+        &LinksView {
+            title: title.as_str(),
+            path: &path,
+            sources: &sources,
+        },
+    ))
+}
+
 #[derive(Deserialize)]
 struct DiffQuery {
     old: String,
@@ -467,7 +509,8 @@ async fn save(
 ) -> Result<Response, PageError> {
     let title = title(&raw)?;
     let body = form.body.replace("\r\n", "\n");
-    store.save(&title, &body, &form.summary).await?;
+    let links = wiki_render::links(&body);
+    store.save(&title, &body, &form.summary, &links).await?;
     Ok(Redirect::to(&format!("/wiki/{}", title.to_path())).into_response())
 }
 
@@ -553,6 +596,25 @@ mod tests {
         assert!(body.contains("<h2 id=\"Two\">Two</h2>"), "{body}");
         assert!(body.contains("<aside aria-label=\"Notes\">"), "{body}");
         assert!(body.contains("<li id=\"note-1\">"), "{body}");
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../store/migrations")]
+    async fn a_page_lists_the_pages_that_link_to_it(pool: PgPool) -> TestResult {
+        send(
+            &pool,
+            post("/wiki/From_here", "body=See+%5B%5BTarget+page%5D%5D.")?,
+        )
+        .await?;
+        let (status, _, body) = send(&pool, get("/wiki/Target_page/links")?).await?;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            body.contains("<li><a href=\"/wiki/From_here\">From here</a></li>"),
+            "{body}"
+        );
+        send(&pool, post("/wiki/From_here", "body=No+links.")?).await?;
+        let (_, _, body) = send(&pool, get("/wiki/Target_page/links")?).await?;
+        assert!(body.contains("No page links to this page."), "{body}");
         Ok(())
     }
 

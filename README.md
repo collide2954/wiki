@@ -7,6 +7,7 @@ The project is at an early step. The server saves a page and shows it.
 The text of a page is Markdown, as the CommonMark specification 0.31.2
 gives it, with wiki links, footnotes and tables. A link to a page that
 does not exist is red, and a link to another site has an arrow.
+Each page lists the pages that link to it.
 
 Each save makes a new revision with a short summary. A revision never
 changes after it is saved. The history of a page shows a chart of its size
