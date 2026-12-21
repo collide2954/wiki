@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+wiki-render = { path = "../crates/render" }
 wiki-text = { path = "../crates/text" }
 
 # Not part of the main workspace, because cargo-fuzz needs nightly Rust.
@@ -24,6 +25,13 @@ bench = false
 [[bin]]
 name = "text"
 path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "markdown"
+path = "fuzz_targets/markdown.rs"
 test = false
 doc = false
 bench = false

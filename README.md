@@ -4,13 +4,16 @@ A wiki where writers edit the same page at the same time. It is built for
 the size of a large public encyclopedia. The name of the project is not final.
 
 The project is at an early step. The server saves a page and shows it.
-The text of a page is plain paragraphs.
+The text of a page is Markdown, as the CommonMark specification 0.31.2
+gives it, with wiki links, footnotes and tables. A link to a page that
+does not exist is red.
 
 ## Parts
 
 | Folder | Contents |
 |:--|:--|
 | `crates/text` | The text model, with proofs by Verus |
+| `crates/markdown` | The Markdown parser, with proofs by Verus of its scans |
 | `crates/render` | HTML output |
 | `crates/store` | Pages and revisions in PostgreSQL |
 | `crates/sync` | Live sessions, in which writers edit a page together |

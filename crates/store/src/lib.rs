@@ -101,6 +101,39 @@ impl Store {
             revision,
         }))
     }
+
+    /// Returns the link targets that name no saved page, in their order. A
+    /// target that is not a valid title names no page.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database fails.
+    pub async fn missing(&self, targets: &[String]) -> Result<Vec<String>, StoreError> {
+        let titles: Vec<Option<Title>> = targets.iter().map(|t| Title::parse(t).ok()).collect();
+        let names: Vec<String> = titles
+            .iter()
+            .flatten()
+            .map(|t| t.as_str().to_owned())
+            .collect();
+        let found: Vec<String> = if names.is_empty() {
+            Vec::new()
+        } else {
+            sqlx::query_scalar("select distinct title from revisions where title = any($1)")
+                .bind(&names)
+                .fetch_all(&self.pool)
+                .await?
+        };
+        Ok(targets
+            .iter()
+            .zip(&titles)
+            .filter(|(_, title)| {
+                !title
+                    .as_ref()
+                    .is_some_and(|t| found.iter().any(|f| f == t.as_str()))
+            })
+            .map(|(target, _)| target.clone())
+            .collect())
+    }
 }
 
 #[cfg(test)]
@@ -136,6 +169,20 @@ mod tests {
             page.map(|p| (p.body, p.revision)),
             Some(("Two.".to_owned(), second))
         );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn missing_targets_are_those_with_no_page(pool: PgPool) -> Result<(), super::StoreError> {
+        let store = Store::from_pool(pool);
+        store.save(&title("Here"), "x").await?;
+        let targets = ["Here", "Not here", "Bad/title"].map(str::to_owned);
+        assert_eq!(store.missing(&targets).await?, ["Not here", "Bad/title"]);
+        assert_eq!(
+            store.missing(&["Bad/title".to_owned()]).await?,
+            ["Bad/title"]
+        );
+        assert_eq!(store.missing(&[]).await?, Vec::<String>::new());
         Ok(())
     }
 

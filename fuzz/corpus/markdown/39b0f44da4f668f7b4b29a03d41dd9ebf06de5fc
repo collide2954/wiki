@@ -1,0 +1,9 @@
+   [foo]: 
+      /url  
+           'the title'  
+
+[foo][foo]: 
+      /url  
+           'the title'  
+
+

@@ -1,0 +1,10 @@
+<div>
+
+foo
+--*--
+~~~
+bar
+~~~
+*Emphasized* text.
+
+</div>

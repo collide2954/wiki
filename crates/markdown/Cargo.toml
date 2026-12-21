@@ -1,0 +1,21 @@
+[package]
+name = "wiki-markdown"
+description = "The Markdown parser of the wiki, with the wiki extensions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+vstd.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+# D654: the proofs of the scans live in this crate, in `verus!` blocks.
+[package.metadata.verus]
+verify = true

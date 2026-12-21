@@ -166,3 +166,15 @@ checks = ["just:proofs"]
 [decisions.D706]
 milestone = "M1"
 checks = ["just:commit-prose"]
+
+[decisions.D120]
+milestone = "M1"
+checks = ["test:render::every_example_of_the_specification_passes", "just:fuzz", "just:proofs"]
+
+[decisions.D237]
+milestone = "M1"
+checks = ["test:render::wiki_links_point_at_pages"]
+
+[decisions.D240]
+milestone = "M1"
+checks = ["test:render::footnotes_are_numbered_in_order_of_use"]

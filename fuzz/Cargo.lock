@@ -225,7 +225,22 @@ name = "wiki-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "wiki-render",
  "wiki-text",
+]
+
+[[package]]
+name = "wiki-markdown"
+version = "2026.12.20"
+dependencies = [
+ "vstd",
+]
+
+[[package]]
+name = "wiki-render"
+version = "2026.12.20"
+dependencies = [
+ "wiki-markdown",
 ]
 
 [[package]]

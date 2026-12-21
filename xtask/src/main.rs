@@ -11,6 +11,7 @@ mod commit;
 mod holes;
 mod npm_bans;
 mod registry;
+mod tables;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -27,12 +28,18 @@ fn main() -> ExitCode {
         Some("check-budgets") => budgets::check(&root),
         Some("check-holes") => holes::check(&root),
         Some("check-npm-bans") => npm_bans::check(&root),
+        Some("gen-tables") => match (args.get(1), args.get(2), args.get(3), args.get(4)) {
+            (Some(u), Some(e), Some(h), Some(o)) => {
+                tables::generate(Path::new(u), Path::new(e), h, Path::new(o))
+            }
+            _ => Err(vec!["give UnicodeData.txt, entities.json, a header and the output file".to_owned()]),
+        },
         Some("check-commit") => match args.get(1) {
             Some(file) => commit::check(&root, Path::new(file)),
             None => Err(vec!["give the file of the commit message".to_owned()]),
         },
         _ => Err(vec![
-            "usage: xtask registry [LOG] | check-registry | check-budgets | check-holes | check-npm-bans | check-commit FILE".to_owned(),
+            "usage: xtask registry [LOG] | check-registry | check-budgets | check-holes | check-npm-bans | check-commit FILE | gen-tables U E HEADER OUT".to_owned(),
         ]),
     };
     match result {

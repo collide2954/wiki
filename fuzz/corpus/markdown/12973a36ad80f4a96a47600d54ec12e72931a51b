@@ -1,0 +1,5 @@
+[foo][bar][baz[link](<]
+foo
+bar
+[baz>]: /url1
+[[bar][: /url1

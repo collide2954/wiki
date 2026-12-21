@@ -1,0 +1,3 @@
+<scripttElementById("demo").innerHTML = "Hello JavaScript!";
+</script>
+okay

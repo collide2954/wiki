@@ -1,0 +1,6 @@
+[foo][
+
+[ref[bar]]: /uriref[bar]]
+[ref[bar]]: /uriref[o][
+
+[ref[bar]]: /uriref[ba]]: /

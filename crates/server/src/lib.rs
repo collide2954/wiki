@@ -208,7 +208,8 @@ async fn read(State(store): State<Store>, Path(raw): Path<String>) -> Result<Res
     }
     Ok(match store.load(&title).await? {
         Some(page) => {
-            let body = wiki_render::paragraphs(&page.body);
+            let missing = store.missing(&wiki_render::links(&page.body)).await?;
+            let body = wiki_render::page(&page.body, &missing);
             html(
                 StatusCode::OK,
                 &PageView {

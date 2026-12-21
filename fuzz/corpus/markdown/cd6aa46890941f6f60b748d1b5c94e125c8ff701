@@ -1,0 +1,3 @@
+[link](/url "title")
+[link](/url 'ætitle')
+[link](/url (title))

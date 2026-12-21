@@ -9,6 +9,10 @@ verus_dir := env("HOME") / ".cache/wiki-tools/verus" / verus_version / "verus-x8
 vale_version := "3.31.0"
 # D706: commit messages after this tag pass Vale. Older ones are history.
 prose_since := "v2026.12.20.2"
+# D120: the data of the parser tables, pinned by SHA-256.
+unicode_version := "17.0.0"
+unicode_sha256 := "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c"
+entities_sha256 := "d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6"
 database_url := env("DATABASE_URL", "postgres://wiki:wiki@127.0.0.1:5432/wiki")
 pg_data := justfile_directory() / "target/pgdata"
 
@@ -103,8 +107,25 @@ vet:
     cargo vet --locked
 
 # D163: each mutant of a core crate dies.
-mutants:
+# The parser has over 1,000 mutants, so a push tests those in the lines
+# changed since `base`, and the nightly run (`just mutants all`) tests all.
+mutants base="HEAD":
+    #!/usr/bin/env bash
+    set -euo pipefail
     cargo mutants --package wiki-text --no-shuffle -- --locked
+    parser=(cargo mutants --package wiki-markdown --test-package wiki-markdown,wiki-render --no-shuffle)
+    if [ "{{base}}" = "all" ] || ! git rev-parse -q --verify "{{base}}^{commit}" >/dev/null; then
+        "${parser[@]}" -j 4 -- --locked
+        exit 0
+    fi
+    diff=$(mktemp)
+    trap 'rm -f "$diff"' EXIT
+    git diff "{{base}}" -- crates/markdown > "$diff"
+    if [ -s "$diff" ]; then
+        "${parser[@]}" --in-diff "$diff" -- --locked
+    else
+        echo "No change in crates/markdown since {{base}}."
+    fi
 
 # D162: a short fuzz run of each target. The nightly runs last for hours.
 fuzz seconds="30":
@@ -150,9 +171,28 @@ verus-install:
     python3 -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall('.')" "$zip"
     chmod +x "{{verus_dir}}"/{verus,rust_verify,z3,cargo-verus}
 
+# D120: regenerate the Unicode and entity tables of the parser.
+tables:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    curl -sSfL -o "$dir/UnicodeData.txt" "https://www.unicode.org/Public/{{unicode_version}}/ucd/UnicodeData.txt"
+    curl -sSfL -o "$dir/entities.json" "https://html.spec.whatwg.org/entities.json"
+    printf '%s  %s\n%s  %s\n' "{{unicode_sha256}}" "$dir/UnicodeData.txt" "{{entities_sha256}}" "$dir/entities.json" | sha256sum -c --quiet -
+    header="Sources: UnicodeData.txt of Unicode {{unicode_version}} (SHA-256 {{unicode_sha256}})
+    and entities.json of the WHATWG HTML standard (SHA-256 {{entities_sha256}})."
+    cargo run -q -p xtask -- gen-tables "$dir/UnicodeData.txt" "$dir/entities.json" "$header" crates/markdown/src/tables.rs
+    rustfmt --edition 2024 crates/markdown/src/tables.rs
+
 # D654, D661: Verus proofs, with a time limit for the whole job.
 proofs: verus-install
-    cd crates/text && PATH="{{verus_dir}}:$PATH" timeout 1800 cargo verus verify
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="{{verus_dir}}:$PATH"
+    for crate in crates/text crates/markdown; do
+        (cd "$crate" && timeout 1800 cargo verus verify)
+    done
 
 # D646: a git bundle of all branches and tags, for a second place.
 bundle dest=(env("HOME") / "wiki-bundles"):

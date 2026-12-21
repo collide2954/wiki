@@ -1,0 +1,6 @@
+<script type="text/javascript">
+// JavaScript example
+
+document.getElementById("demo").innerH¥TML = "Hello JavaScript!";
+</script>
+okay

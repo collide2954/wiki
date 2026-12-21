@@ -1,0 +1,6 @@
+<script t+ype="text/javascript">
+// JavaS™™™™™™™cript example
+
+docement.getElementById("demo").innerHTML = "Hello JavaScript!";
+</script?>
+okay

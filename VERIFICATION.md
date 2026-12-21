@@ -23,10 +23,24 @@ are in the `justfile`.
 | `wiki-text` | `byte_of_utf16` | The result is a boundary with exactly that number of UTF-16 code units before it. The result is empty when no boundary has that number, for example inside a pair of units. | No |
 | `wiki-text` | `line_of` | The result is the number of line feeds in the bytes before the offset. | No |
 | `wiki-text` | `line_start` | The result is an offset with exactly that number of line feeds before it. The offset is at the start of the text or just after a line feed. The result is empty when the text has fewer line feeds. | No |
+| `wiki-markdown` | `skip_spaces_tabs` | The result is at or after the start and at or before the end. Each byte before it is a space or a tab, and the byte at it is not. The result is after the start when the byte at the start is a space or a tab. | No |
+| `wiki-markdown` | `run_end` | The result is at or after the start and at or before the end. Each byte before it is the given byte, and the byte at it is not. The result is after the start when the byte at the start is the given byte. | No |
+| `wiki-markdown` | `find_byte` | The result is the first offset at or after the start that holds the given byte. The result is empty when no such offset exists. | No |
+| `wiki-markdown` | `digits_end` | The result is at most the given count after the start. Each byte before it is a digit of the American Standard Code for Information Interchange (ASCII). It stops at the first other byte. The result is after the start when the count is not zero and the byte at the start is a digit. | No |
+| `wiki-markdown` | `hex_end` | The same as `digits_end`, for ASCII hex digits. | No |
+| `wiki-markdown` | `alnum_end` | The same as `run_end`, for ASCII letters and digits. | No |
+| `wiki-markdown` | `is_hex_byte` | The result is true for an ASCII hex digit. | No |
+| `wiki-markdown` | `is_alnum_byte` | The result is true for an ASCII letter or digit. | No |
+| `wiki-markdown` | `step` | The result is after the given offset and at or before the length. It is the next offset that the parser gives, when that offset is after the given one and in bounds. | No |
 
-The specifications count from the start of the text. The functions take
-any bytes. The `Text` type gives them valid UTF-8 only, and `proptest` tests
+The specifications of `wiki-text` count from the start of the text. The
+functions take any bytes. The `Text` type gives them valid UTF-8 only, and `proptest` tests
 and a fuzz target compare each result with the Rust standard library.
+
+The scans of `wiki-markdown` are the loops of the parser that move forward
+through a line. The parser takes each step of its inline loop through
+`step`, so that loop ends. The CommonMark specification tests and a fuzz
+target check the parser as a whole.
 
 ## Holes
 
