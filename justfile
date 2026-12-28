@@ -44,9 +44,9 @@ actions-pinned:
 registry:
     cargo run -q -p xtask -- check-registry
 
-# Write docs/decisions.toml from the private decision log.
-registry-update log=(env("HOME") / "kb/notes/wiki/wiki-design-decisions.qmd"):
-    cargo run -q -p xtask -- registry {{log}}
+# Write docs/decisions.toml from the private decision log, which is split by subject.
+registry-update +logs=(env("HOME") / "kb/notes/wiki/wiki-*-decisions.qmd"):
+    cargo run -q -p xtask -- registry {{logs}}
 
 # D34, D500: the budget file.
 budgets:

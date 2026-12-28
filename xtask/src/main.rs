@@ -24,7 +24,10 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root();
     let result = match args.first().map(String::as_str) {
-        Some("registry") => registry::generate(&root, args.get(1).map(PathBuf::from)),
+        Some("registry") => {
+            let logs: Vec<PathBuf> = args.iter().skip(1).map(PathBuf::from).collect();
+            registry::generate(&root, &logs)
+        }
         Some("check-registry") => registry::check(&root),
         Some("check-budgets") => budgets::check(&root),
         Some("check-holes") => holes::check(&root),
@@ -44,7 +47,7 @@ fn main() -> ExitCode {
             None => Err(vec!["give the file of the commit message".to_owned()]),
         },
         _ => Err(vec![
-            "usage: xtask registry [LOG] | check-registry | check-budgets | check-holes | check-npm-bans | check-commit FILE | gen-tables U E HEADER OUT".to_owned(),
+            "usage: xtask registry LOG... | check-registry | check-budgets | check-holes | check-npm-bans | check-commit FILE | gen-tables U E HEADER OUT".to_owned(),
         ]),
     };
     match result {
